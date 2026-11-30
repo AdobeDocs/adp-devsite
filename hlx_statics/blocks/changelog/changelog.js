@@ -97,38 +97,49 @@ function escapeHtml(text) {
     .replace(/>/g, '&gt;');
 }
 
-// Function to format inline code and text emphasis
-function formatInlineCodeAndEmphasis(textFragment) {
-  return textFragment
-    .split(/(`[^`]+`)/g)
-    .map((fragment) => {
-      if (fragment.startsWith('`') && fragment.endsWith('`') && fragment.length >= 2) {
-        return `<code>${escapeHtml(fragment.slice(1, -1))}</code>`;
-      }
-      return fragment
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/__([^_]+)__/g, '<strong>$1</strong>')
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-        .replace(/(^|[^\w])_([^_]+)_(?=[^\w]|$)/g, '$1<em>$2</em>');
-    })
-    .join('');
-}
-
-// Function to format markdown prose segments including links
+// Function to format inline markdown prose (links, code, emphasis, line breaks)
 function formatMarkdownProse(proseText) {
-  return proseText
-    .split(/(`[^`]+`|\[[^\]]+\]\([^)]+\))/g)
-    .map((fragment) => {
-      const linkMatch = !fragment.startsWith('`') && fragment.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-      if (linkMatch) {
-        const [, linkLabel, linkUrl] = linkMatch;
-        const isExternalLink = /^https?:\/\//i.test(linkUrl);
-        const targetAttribute = isExternalLink ? ' target="_blank" rel="noopener noreferrer"' : '';
-        return `<a href="${linkUrl}"${targetAttribute}>${formatInlineCodeAndEmphasis(linkLabel)}</a>`;
-      }
-      return formatInlineCodeAndEmphasis(fragment);
-    })
-    .join('');
+  if (!proseText) return '';
+
+  const codeBlocks = [];
+  // 1. Protect inline code `code`
+  let s = String(proseText).replace(/`([^`]+)`/g, (_, codeContent) => {
+    codeBlocks.push(`<code>${escapeHtml(codeContent)}</code>`);
+    return `\uE000CODE${codeBlocks.length - 1}\uE001`;
+  });
+
+  // 2. Protect and convert markdown links: [label](url)
+  const linkBlocks = [];
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, linkLabel, linkUrl) => {
+    const isExternalLink = /^https?:\/\//i.test(linkUrl);
+    const targetAttribute = isExternalLink ? ' target="_blank" rel="noopener noreferrer"' : '';
+    let formattedLabel = linkLabel
+      .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+      .replace(/<br\s*\/?>/gi, '<br>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+      .replace(/(^|[^\w])_([^_]+)_(?=[^\w]|$)/g, '$1<em>$2</em>');
+    linkBlocks.push(`<a href="${linkUrl}"${targetAttribute}>${formattedLabel}</a>`);
+    return `\uE000LINK${linkBlocks.length - 1}\uE001`;
+  });
+
+  // 3. Normalize line breaks and apply emphasis across the text
+  s = s
+    .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
+    .replace(/<br\s*\/?>/gi, '<br>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/(^|[^\w])_([^_]+)_(?=[^\w]|$)/g, '$1<em>$2</em>');
+
+  // 4. Restore link blocks (so links wrapped in **[link](url)** get properly wrapped in <strong>)
+  s = s.replace(/\uE000LINK(\d+)\uE001/g, (_, idx) => linkBlocks[Number(idx)] || '');
+
+  // 5. Restore code blocks (both in main text and inside links)
+  s = s.replace(/\uE000CODE(\d+)\uE001/g, (_, idx) => codeBlocks[Number(idx)] || '');
+
+  return s;
 }
 
 // Function to format markdown blocks including unordered lists
@@ -169,7 +180,7 @@ function renderMarkdown(markdownText) {
   const paragraphs = rawText.split(/\r?\n{2,}/);
 
   if (paragraphs.length === 1 && !/^\s*[-*+]\s+/m.test(rawText)) {
-    return formatMarkdownProse(rawText);
+    return formatMarkdownProse(rawText).replace(/\r?\n/g, '<br>');
   }
 
   return paragraphs
@@ -256,7 +267,7 @@ function parseYaml(yamlText) {
       const currentChar = rawLine[charIndex];
       if (currentChar === "'" && !inDoubleQuote) inSingleQuote = !inSingleQuote;
       else if (currentChar === '"' && !inSingleQuote) inDoubleQuote = !inDoubleQuote;
-      else if (currentChar === '#' && !inSingleQuote && !inDoubleQuote) {
+      else if (currentChar === '#' && !inSingleQuote && !inDoubleQuote && (charIndex === 0 || /\s/.test(rawLine[charIndex - 1]))) {
         commentIndex = charIndex;
         break;
       }
@@ -301,7 +312,7 @@ function parseYaml(yamlText) {
 
     // Quoted string
     if ((trimmedValue.startsWith('"') && trimmedValue.endsWith('"')) || (trimmedValue.startsWith("'") && trimmedValue.endsWith("'"))) {
-      return trimmedValue.slice(1, -1).replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\\\/g, '\\');
+      return trimmedValue.slice(1, -1).replace(/\\"/g, '"').replace(/\\'/g, "'").replace(/\\n/g, '\n').replace(/\\\\/g, '\\');
     }
 
     // Boolean
@@ -732,7 +743,7 @@ function createHeaderSection({ pageConfig, feedUrl, latestRelease }) {
 
   if (pageConfig?.description) {
     const desc = createTag('p', { class: 'spectrum-Body spectrum-Body--sizeXL changelog-description' });
-    desc.textContent = pageConfig.description;
+    desc.innerHTML = renderMarkdown(pageConfig.description);
     header.append(desc);
   }
 
@@ -778,7 +789,7 @@ function createArchiveSection({ configuredArchiveGroups, archiveGroupReleasesMap
 
   if (archiveSectionDescription) {
     const desc = createTag('p', { class: 'spectrum-Body spectrum-Body--sizeM changelog-archive-description' });
-    desc.textContent = archiveSectionDescription;
+    desc.innerHTML = renderMarkdown(archiveSectionDescription);
     archiveSection.append(desc);
   }
 
@@ -881,6 +892,7 @@ function renderReleaseCard({
   const releaseCard = createTag('article', { class: 'changelog-release-card', id: cardId });
 
   const releaseHeading = [releaseItem.version, releaseItem.title].filter(Boolean).join(' · ');
+  const releaseHeadingHtml = formatMarkdownProse(releaseHeading);
 
   let badgeHtml = '';
   if (releaseItem.isLatest) {
@@ -987,7 +999,7 @@ function renderReleaseCard({
 
   releaseCard.innerHTML = `
     <div class="changelog-release-meta">
-      <h3 class="spectrum-Heading spectrum-Heading--sizeS changelog-release-version">${releaseHeading}</h3>
+      <h3 class="spectrum-Heading spectrum-Heading--sizeS changelog-release-version">${releaseHeadingHtml}</h3>
       ${dateHtml}
       ${badgeHtml}
     </div>
@@ -1134,7 +1146,8 @@ export default async function decorate(block) {
     });
   });
 
-  const isFiltersDisabled = parsedReleasesMetadata?.filters === false;
+  const hasMetadataAttribute = Boolean(metadataAttr && metadataAttr.trim());
+  const isFiltersDisabled = !hasMetadataAttribute || parsedReleasesMetadata?.filters === false;
   const hasConfiguredFilters = Array.isArray(parsedReleasesMetadata?.filters);
   const configuredFilters = hasConfiguredFilters ? parsedReleasesMetadata.filters : null;
 
@@ -1216,7 +1229,7 @@ export default async function decorate(block) {
     }
   }
 
-  const showModuleFilter = isFilterConfigured('module') && hasModulesInYaml && moduleOptions.length > 0;
+  const showModuleFilter = hasMetadataAttribute && isFilterConfigured('module') && hasModulesInYaml && moduleOptions.length > 0;
 
   const contentYears = Array.from(new Set(releases.map((r) => r.year).filter((y) => y && !isNaN(Number(y)))))
     .sort((a, b) => Number(b) - Number(a));
@@ -1624,7 +1637,7 @@ export default async function decorate(block) {
 
   applyFilters();
 
-  const hasAnyVisibleFilters = showModuleFilter || showYearFilter || showMonthFilter || showTypeFilter;
+  const hasAnyVisibleFilters = hasMetadataAttribute && (showModuleFilter || showYearFilter || showMonthFilter || showTypeFilter);
   if (hasAnyVisibleFilters) {
     container.append(headerSection, filterCard, resultsContainer);
   } else {

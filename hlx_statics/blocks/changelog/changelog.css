@@ -718,25 +718,36 @@ main div.changelog-wrapper div.changelog {
   .changelog-change-types {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: 4px 10px;
+    width: 100%;
   }
 
   .changelog-change-type {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
     padding: 3px 8px;
     border-radius: 4px;
     font-size: 12px;
-    line-height: 1.2;
+    line-height: 1.35;
     background-color: #f2f3f5;
     color: #505050;
     width: fit-content;
-    white-space: nowrap;
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
 
     .changelog-type-icon {
       flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    span {
+      word-break: break-word;
+      overflow-wrap: anywhere;
     }
 
     &.type-new,
@@ -816,6 +827,16 @@ main div.changelog-wrapper div.changelog {
   .changelog-change-module,
   .changelog-what-to-do,
   .changelog-archive-desc {
+    strong,
+    b {
+      font-weight: 700;
+      color: #111111;
+
+      a {
+        font-weight: 700;
+      }
+    }
+
     a {
       color: rgb(4, 105, 227);
       text-decoration: none;
@@ -823,6 +844,11 @@ main div.changelog-wrapper div.changelog {
       transition: color 0.13s ease-in-out;
       word-break: break-word;
       overflow-wrap: anywhere;
+
+      strong,
+      b {
+        font-weight: 700;
+      }
 
       code {
         color: inherit;
