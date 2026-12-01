@@ -462,6 +462,10 @@ main div.changelog-wrapper div.changelog {
     transition: background-color 0.1s ease;
     user-select: none;
 
+    &[hidden] {
+      display: none;
+    }
+
     &:hover {
       background-color: #f5f5f5;
     }
@@ -1094,8 +1098,11 @@ main div.changelog-wrapper div.changelog {
       display: none;
     }
 
-    .changelog-filter-row-dropdowns {
-      grid-template-columns: 1fr;
+    .changelog-filter-row-dropdowns,
+    .changelog-filter-row-dropdowns:has(> :nth-child(2):last-child),
+    .changelog-filter-row-dropdowns:has(> :first-child:last-child) {
+      grid-template-columns: minmax(0, 1fr);
+      justify-content: stretch;
       gap: 12px;
     }
 

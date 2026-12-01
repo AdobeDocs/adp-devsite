@@ -1,4 +1,9 @@
-import { createTag, decorateInlineCodes, getResourceUrl } from '../../scripts/lib-adobeio.js';
+import {
+  checkExternalLink,
+  createTag,
+  decorateInlineCodes,
+  getResourceUrl,
+} from '../../scripts/lib-adobeio.js';
 import decoratePreformattedCode from '../../components/code.js';
 
 // Color map for standard changelog and Spectrum semantic colors
@@ -97,6 +102,59 @@ function escapeHtml(text) {
     .replace(/>/g, '&gt;');
 }
 
+function cleanMarkdownPath(pathName) {
+  return pathName
+    .replace(/^\/src\/pages\//, '/')
+    .replace(/\/index\.md\/?$/i, '/')
+    .replace(/(^|\/)index\.md\/?$/i, '$1')
+    .replace(/\.md\/?$/i, '');
+}
+
+// Apply site external-link handling and normalize internal .md links to rendered doc routes
+function normalizeChangelogLinks(container) {
+  if (!container) return;
+  checkExternalLink(container);
+
+  container.querySelectorAll('a[href]').forEach((anchor) => {
+    const rawHref = (anchor.getAttribute('href') || '').trim();
+    if (!rawHref || rawHref.startsWith('#') || /^(mailto|tel|javascript):/i.test(rawHref)) return;
+
+    const isForcedExternal = anchor.target === '_blank' && !anchor.search.includes('aio_external');
+    if (isForcedExternal) return;
+
+    if (/^https?:\/\//i.test(rawHref) || rawHref.startsWith('//')) {
+      try {
+        const parsed = new URL(anchor.href);
+        parsed.pathname = cleanMarkdownPath(parsed.pathname) || '/';
+        anchor.setAttribute('href', parsed.toString());
+      } catch {
+        // Leave malformed URLs unchanged
+      }
+      return;
+    }
+
+    const match = rawHref.match(/^([^?#]*)(\?[^#]*)?(#.*)?$/);
+    const pathPart = match?.[1] || '';
+    const searchPart = match?.[2] || '';
+    const hashPart = match?.[3] || '';
+
+    let normalizedPath = cleanMarkdownPath(pathPart);
+    if (pathPart.startsWith('/src/pages/')) {
+      const rawPrefix = document.head?.querySelector('meta[name="pathprefix"]')?.content || '';
+      const pathPrefix = rawPrefix.replace(/^\/|\/$/g, '');
+      if (pathPrefix && !normalizedPath.startsWith(`/${pathPrefix}/`) && normalizedPath !== `/${pathPrefix}`) {
+        normalizedPath = normalizedPath === '/' ? `/${pathPrefix}/` : `/${pathPrefix}${normalizedPath}`;
+      }
+    }
+
+    if (normalizedPath === '' && pathPart !== '') {
+      normalizedPath = pathPart.startsWith('/') ? '/' : './';
+    }
+
+    anchor.setAttribute('href', `${normalizedPath}${searchPart}${hashPart}`);
+  });
+}
+
 // Function to format inline markdown prose (links, code, emphasis, line breaks)
 function formatMarkdownProse(proseText) {
   if (!proseText) return '';
@@ -111,8 +169,7 @@ function formatMarkdownProse(proseText) {
   // 2. Protect and convert markdown links: [label](url)
   const linkBlocks = [];
   s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, linkLabel, linkUrl) => {
-    const isExternalLink = /^https?:\/\//i.test(linkUrl);
-    const targetAttribute = isExternalLink ? ' target="_blank" rel="noopener noreferrer"' : '';
+    const safeHref = String(linkUrl || '').trim().replace(/"/g, '&quot;');
     let formattedLabel = linkLabel
       .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
       .replace(/<br\s*\/?>/gi, '<br>')
@@ -120,7 +177,7 @@ function formatMarkdownProse(proseText) {
       .replace(/__([^_]+)__/g, '<strong>$1</strong>')
       .replace(/\*([^*]+)\*/g, '<em>$1</em>')
       .replace(/(^|[^\w])_([^_]+)_(?=[^\w]|$)/g, '$1<em>$2</em>');
-    linkBlocks.push(`<a href="${linkUrl}"${targetAttribute}>${formattedLabel}</a>`);
+    linkBlocks.push(`<a href="${safeHref}">${formattedLabel}</a>`);
     return `\uE000LINK${linkBlocks.length - 1}\uE001`;
   });
 
@@ -255,32 +312,50 @@ function parseYaml(yamlText) {
   if (!yamlText || typeof yamlText !== 'string') return null;
 
   const rawLines = yamlText.split(/\r?\n/);
-  const parsedLines = [];
+  let currentLineIndex = 0;
 
-  for (let lineIndex = 0; lineIndex < rawLines.length; lineIndex += 1) {
-    const rawLine = rawLines[lineIndex];
+  function getStructuralLineInfo(rawLine) {
     let inSingleQuote = false;
     let inDoubleQuote = false;
     let commentIndex = -1;
 
     for (let charIndex = 0; charIndex < rawLine.length; charIndex += 1) {
       const currentChar = rawLine[charIndex];
-      if (currentChar === "'" && !inDoubleQuote) inSingleQuote = !inSingleQuote;
-      else if (currentChar === '"' && !inSingleQuote) inDoubleQuote = !inDoubleQuote;
-      else if (currentChar === '#' && !inSingleQuote && !inDoubleQuote && (charIndex === 0 || /\s/.test(rawLine[charIndex - 1]))) {
+      if (currentChar === "'" && !inDoubleQuote) {
+        inSingleQuote = !inSingleQuote;
+      } else if (currentChar === '"' && !inSingleQuote) {
+        let backslashCount = 0;
+        for (let b = charIndex - 1; b >= 0 && rawLine[b] === '\\'; b -= 1) {
+          backslashCount += 1;
+        }
+        if (backslashCount % 2 === 0) {
+          inDoubleQuote = !inDoubleQuote;
+        }
+      } else if (currentChar === '#' && !inSingleQuote && !inDoubleQuote && (charIndex === 0 || /\s/.test(rawLine[charIndex - 1]))) {
         commentIndex = charIndex;
         break;
       }
     }
 
     const lineWithoutComment = commentIndex >= 0 ? rawLine.slice(0, commentIndex) : rawLine;
-    if (lineWithoutComment.trim().length === 0) continue;
+    const trimmed = lineWithoutComment.trim();
+    if (trimmed.length === 0) return null;
 
-    const indentLevel = lineWithoutComment.search(/\S/);
-    parsedLines.push({ indent: indentLevel, content: lineWithoutComment.trim(), raw: lineWithoutComment });
+    return {
+      indent: lineWithoutComment.search(/\S/),
+      content: trimmed,
+      raw: lineWithoutComment,
+    };
   }
 
-  let currentLineIndex = 0;
+  function peekStructuralLine() {
+    while (currentLineIndex < rawLines.length) {
+      const info = getStructuralLineInfo(rawLines[currentLineIndex]);
+      if (info) return info;
+      currentLineIndex += 1;
+    }
+    return null;
+  }
 
   function parseValue(rawValueString) {
     if (rawValueString === undefined || rawValueString === null) return null;
@@ -327,62 +402,132 @@ function parseYaml(yamlText) {
   }
 
   function readBlockScalar(valStr, minIndent) {
-    const isFolded = valStr.startsWith('>');
-    const blockLines = [];
-    let blockIndent = -1;
-    while (currentLineIndex < parsedLines.length) {
-      const nextLine = parsedLines[currentLineIndex];
-      if (blockIndent === -1) {
-        if (nextLine.indent > minIndent) {
-          blockIndent = nextLine.indent;
+    const headerMatch = valStr.match(/^([|>])(?:([+-])(\d+)?|(\d+)([+-])?)?$/);
+    const style = headerMatch ? headerMatch[1] : '|';
+    const chomp = headerMatch ? (headerMatch[2] || headerMatch[5] || '') : '';
+    const explicitIndent = headerMatch && (headerMatch[3] || headerMatch[4])
+      ? parseInt(headerMatch[3] || headerMatch[4], 10)
+      : null;
+    const isFolded = style === '>';
+
+    let blockIndent = explicitIndent !== null ? minIndent + explicitIndent : -1;
+    if (blockIndent === -1) {
+      let scanIndex = currentLineIndex;
+      while (scanIndex < rawLines.length) {
+        const candidate = rawLines[scanIndex];
+        if (candidate.trim().length === 0) {
+          scanIndex += 1;
+          continue;
+        }
+        const candidateIndent = candidate.search(/\S/);
+        if (candidateIndent > minIndent) {
+          blockIndent = candidateIndent;
+        }
+        break;
+      }
+    }
+
+    if (blockIndent === -1) {
+      return '';
+    }
+
+    const collected = [];
+    while (currentLineIndex < rawLines.length) {
+      const rawLine = rawLines[currentLineIndex];
+      if (rawLine.trim().length === 0) {
+        collected.push({
+          isBlank: true,
+          text: rawLine.length > blockIndent ? rawLine.slice(blockIndent) : '',
+        });
+        currentLineIndex += 1;
+      } else {
+        const lineIndent = rawLine.search(/\S/);
+        if (lineIndent >= blockIndent) {
+          collected.push({
+            isBlank: false,
+            text: rawLine.slice(blockIndent),
+          });
+          currentLineIndex += 1;
         } else {
           break;
         }
       }
-      if (nextLine.indent >= blockIndent) {
-        blockLines.push(nextLine.raw.slice(blockIndent));
-        currentLineIndex += 1;
-      } else {
-        break;
+    }
+
+    if (chomp !== '+') {
+      while (collected.length > 0 && collected[collected.length - 1].isBlank) {
+        collected.pop();
       }
     }
-    return isFolded ? blockLines.join(' ') : blockLines.join('\n');
+
+    if (!isFolded) {
+      return collected.map((entry) => entry.text).join('\n');
+    }
+
+    let foldedOutput = '';
+    let currentParagraph = [];
+    let pendingBlankCount = 0;
+
+    const flushParagraph = () => {
+      if (currentParagraph.length === 0) return;
+      const joined = currentParagraph.join(' ');
+      if (foldedOutput === '') {
+        foldedOutput = joined;
+      } else {
+        foldedOutput += `${'\n'.repeat(pendingBlankCount + 1)}${joined}`;
+      }
+      currentParagraph = [];
+      pendingBlankCount = 0;
+    };
+
+    collected.forEach((entry) => {
+      if (entry.isBlank) {
+        flushParagraph();
+        pendingBlankCount += 1;
+      } else {
+        currentParagraph.push(entry.text);
+      }
+    });
+    flushParagraph();
+
+    return foldedOutput;
   }
 
   function readProperty(valStr, minIndent) {
-    if (valStr === '|' || valStr === '|-' || valStr === '>' || valStr === '>-') {
+    if (/^[|>](?:[+-]\d*|\d+[+-]?)?$/.test(valStr)) {
       return readBlockScalar(valStr, minIndent);
     }
     if (valStr) return parseValue(valStr);
-    if (currentLineIndex < parsedLines.length && parsedLines[currentLineIndex].indent > minIndent) {
-      return parseBlock(parsedLines[currentLineIndex].indent);
+    const nextLine = peekStructuralLine();
+    if (nextLine && nextLine.indent > minIndent) {
+      return parseBlock(nextLine.indent);
     }
     return null;
   }
 
   function parseBlock(minimumIndent) {
-    if (currentLineIndex >= parsedLines.length) return null;
-    const currentLine = parsedLines[currentLineIndex];
-    if (currentLine.indent < minimumIndent) return null;
+    const currentLine = peekStructuralLine();
+    if (!currentLine || currentLine.indent < minimumIndent) return null;
 
     const isListItem = currentLine.content.startsWith('- ') || currentLine.content === '-';
 
     if (isListItem) {
       const listItems = [];
       const listIndentLevel = currentLine.indent;
+      let line = peekStructuralLine();
 
       while (
-        currentLineIndex < parsedLines.length
-        && parsedLines[currentLineIndex].indent === listIndentLevel
-        && (parsedLines[currentLineIndex].content.startsWith('- ') || parsedLines[currentLineIndex].content === '-')
+        line
+        && line.indent === listIndentLevel
+        && (line.content.startsWith('- ') || line.content === '-')
       ) {
-        const line = parsedLines[currentLineIndex];
         currentLineIndex += 1;
         const itemContent = line.content.slice(1).trim();
 
         if (!itemContent) {
-          if (currentLineIndex < parsedLines.length && parsedLines[currentLineIndex].indent > listIndentLevel) {
-            listItems.push(parseBlock(parsedLines[currentLineIndex].indent));
+          const nestedLine = peekStructuralLine();
+          if (nestedLine && nestedLine.indent > listIndentLevel) {
+            listItems.push(parseBlock(nestedLine.indent));
           } else {
             listItems.push(null);
           }
@@ -392,49 +537,46 @@ function parseYaml(yamlText) {
           const listItemObject = {};
           listItemObject[itemKey] = readProperty(itemContent.slice(colonIndex + 1).trim(), listIndentLevel);
 
+          let nextPropertyLine = peekStructuralLine();
           while (
-            currentLineIndex < parsedLines.length
-            && parsedLines[currentLineIndex].indent > listIndentLevel
-            && !parsedLines[currentLineIndex].content.startsWith('- ')
+            nextPropertyLine
+            && nextPropertyLine.indent > listIndentLevel
+            && !nextPropertyLine.content.startsWith('- ')
           ) {
-            const nextPropertyLine = parsedLines[currentLineIndex];
             const nextColonIndex = nextPropertyLine.content.indexOf(':');
             currentLineIndex += 1;
             if (nextColonIndex !== -1) {
               const propertyKey = parseValue(nextPropertyLine.content.slice(0, nextColonIndex));
-              listItemObject[propertyKey] = readProperty(nextPropertyLine.content.slice(nextColonIndex + 1).trim(), nextPropertyLine.indent);
+              listItemObject[propertyKey] = readProperty(
+                nextPropertyLine.content.slice(nextColonIndex + 1).trim(),
+                nextPropertyLine.indent,
+              );
             }
+            nextPropertyLine = peekStructuralLine();
           }
 
           listItems.push(listItemObject);
         } else {
           listItems.push(parseValue(itemContent));
         }
+        line = peekStructuralLine();
       }
       return listItems;
     }
 
     const mappingObject = {};
     const mappingIndentLevel = currentLine.indent;
+    let line = peekStructuralLine();
 
-    while (
-      currentLineIndex < parsedLines.length
-      && parsedLines[currentLineIndex].indent === mappingIndentLevel
-    ) {
-      const line = parsedLines[currentLineIndex];
-      if (line.content.startsWith('- ')) break;
-
+    while (line && line.indent === mappingIndentLevel && !line.content.startsWith('- ')) {
       const colonIndex = line.content.indexOf(':');
-      if (colonIndex === -1) {
-        currentLineIndex += 1;
-        continue;
-      }
-
-      const mapKey = parseValue(line.content.slice(0, colonIndex));
-      const mapValueString = line.content.slice(colonIndex + 1).trim();
       currentLineIndex += 1;
-
-      mappingObject[mapKey] = readProperty(mapValueString, mappingIndentLevel);
+      if (colonIndex !== -1) {
+        const mapKey = parseValue(line.content.slice(0, colonIndex));
+        const mapValueString = line.content.slice(colonIndex + 1).trim();
+        mappingObject[mapKey] = readProperty(mapValueString, mappingIndentLevel);
+      }
+      line = peekStructuralLine();
     }
     return mappingObject;
   }
@@ -700,10 +842,19 @@ function createMultiSelectDropdown({
     updateTriggerLabel();
   }
 
-  trigger.addEventListener('click', () => setOpen(!isOpen));
+  let ignoreNextDocumentClick = false;
+
+  trigger.addEventListener('click', () => {
+    ignoreNextDocumentClick = true;
+    setOpen(!isOpen);
+  });
 
   if (typeof document !== 'undefined') {
     document.addEventListener('click', (e) => {
+      if (ignoreNextDocumentClick) {
+        ignoreNextDocumentClick = false;
+        return;
+      }
       if (isOpen && !group.contains(e.target)) {
         setOpen(false);
       }
@@ -773,6 +924,7 @@ function createHeaderSection({ pageConfig, feedUrl, latestRelease }) {
     header.append(subHeader);
   }
 
+  normalizeChangelogLinks(header);
   return header;
 }
 
@@ -871,6 +1023,7 @@ function createArchiveSection({ configuredArchiveGroups, archiveGroupReleasesMap
     decoratePreformattedCode(pre);
   });
   decorateInlineCodes(archiveSection);
+  normalizeChangelogLinks(archiveSection);
 
   return archiveSection;
 }
@@ -886,9 +1039,10 @@ function renderReleaseCard({
   modulesMap,
   hasAnyTypesInChanges = true,
 }) {
-  const cardId = releaseItem.version
-    ? releaseItem.version.replace(/\./g, '-')
-    : (releaseItem.rawDate ? `docs-${releaseItem.rawDate}` : `release-${yearKey || 'entry'}-${releaseIndex + 1}`);
+  const cardId = releaseItem.id
+    || (releaseItem.version
+      ? releaseItem.version.replace(/\./g, '-')
+      : (releaseItem.rawDate ? `docs-${releaseItem.rawDate}` : `release-${yearKey || 'entry'}-${releaseIndex + 1}`));
   const releaseCard = createTag('article', { class: 'changelog-release-card', id: cardId });
 
   const releaseHeading = [releaseItem.version, releaseItem.title].filter(Boolean).join(' · ');
@@ -964,7 +1118,8 @@ function renderReleaseCard({
       let codeHtml = '';
       if (changeItem.code) {
         const lang = (changeItem.language || 'js').toLowerCase();
-        codeHtml = `<pre class="changelog-code-block language-${lang}"><code class="language-${lang}">${escapeHtml(String(changeItem.code).trim())}</code></pre>`;
+        const codeText = String(changeItem.code).replace(/^\r?\n+|\r?\n+$/g, '');
+        codeHtml = `<pre class="changelog-code-block language-${lang}"><code class="language-${lang}">${escapeHtml(codeText)}</code></pre>`;
       }
 
       const typeColHtml = (hasAnyTypesInChanges || moduleHtml)
@@ -1144,6 +1299,59 @@ export default async function decorate(block) {
       isLatest: isLatestRelease,
       changes: releaseChanges,
     });
+  });
+
+  // Assign stable, unique anchor IDs across all non-archived releases before filtering
+  const slugifyAnchorPart = (value) => String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\./g, '-')
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+
+  const releaseBaseIds = releases.map((rel, idx) => {
+    if (rel.version) {
+      return slugifyAnchorPart(rel.version) || `release-${idx + 1}`;
+    }
+    if (rel.rawDate) {
+      return `docs-${slugifyAnchorPart(rel.rawDate)}`;
+    }
+    if (rel.title) {
+      return `release-${slugifyAnchorPart(rel.title) || idx + 1}`;
+    }
+    return `release-${rel.year || 'entry'}-${idx + 1}`;
+  });
+
+  const baseIdCounts = new Map();
+  releaseBaseIds.forEach((baseId) => {
+    baseIdCounts.set(baseId, (baseIdCounts.get(baseId) || 0) + 1);
+  });
+
+  const usedReleaseIds = new Set(['filters']);
+  releases.forEach((rel, idx) => {
+    const baseId = releaseBaseIds[idx];
+    let candidate = baseId;
+
+    if ((baseIdCounts.get(baseId) || 0) > 1 || usedReleaseIds.has(baseId)) {
+      const disambiguators = (rel.version ? [rel.kind, rel.title, rel.rawDate] : [rel.kind, rel.title])
+        .map(slugifyAnchorPart)
+        .filter(Boolean);
+      if (disambiguators.length > 0) {
+        candidate = `${baseId}-${disambiguators.join('-')}`;
+      }
+    }
+
+    if (usedReleaseIds.has(candidate)) {
+      let suffix = 2;
+      while (usedReleaseIds.has(`${candidate}-${suffix}`)) {
+        suffix += 1;
+      }
+      candidate = `${candidate}-${suffix}`;
+    }
+
+    usedReleaseIds.add(candidate);
+    rel.id = candidate;
   });
 
   const hasMetadataAttribute = Boolean(metadataAttr && metadataAttr.trim());
@@ -1442,7 +1650,7 @@ export default async function decorate(block) {
         return isAllTypes || changeItem.types.some((tk) => filterState.types.has(tk));
       });
 
-      if (matchingChanges.length > 0) {
+      if (matchingChanges.length > 0 || (releaseItem.changes.length === 0 && isAllModules && isAllTypes)) {
         totalMatchingChanges += matchingChanges.length;
         matchingReleases.push({
           ...releaseItem,
@@ -1456,48 +1664,65 @@ export default async function decorate(block) {
 
   function renderPills(changeTypeCounts, totalMatchingChanges) {
     if (!typePillsContainer) return;
-    typePillsContainer.innerHTML = '';
 
-    const allPill = createTag('button', {
-      type: 'button',
-      class: 'changelog-pill',
-      'aria-pressed': filterState.types.size === 0 ? 'true' : 'false',
-    });
-    if (filterState.types.size === 0) allPill.classList.add('is-selected');
-
-    const allPillText = typeAllLabel;
-    allPill.innerHTML = `<span>${escapeHtml(allPillText)}</span> <span class="changelog-pill-count">${totalMatchingChanges}</span>`;
-    allPill.addEventListener('click', () => {
-      filterState.types.clear();
-      writeToUrl();
-      applyFilters();
-    });
-    typePillsContainer.append(allPill);
-
-    availableTypes.forEach((typeDef) => {
-      const isSelected = filterState.types.has(typeDef.key);
-      const safeKey = typeDef.key.replace(/[^a-z0-9_-]/g, '-');
-      const typePill = createTag('button', {
+    // Build pill buttons once and update attributes/counts in-place so keyboard focus stays intact
+    if (typePillsContainer.children.length === 0) {
+      const allPill = createTag('button', {
         type: 'button',
-        class: `changelog-pill type-pill-${safeKey}`,
-        'aria-pressed': isSelected ? 'true' : 'false',
-        'data-type': typeDef.key,
+        class: 'changelog-pill changelog-pill-all',
+        'aria-pressed': 'false',
       });
-      if (isSelected) typePill.classList.add('is-selected');
-
-      const color = resolveColorHex(typeDef.color, '#505050');
-      typePill.innerHTML = `${getIconSvg(typeDef.icon, color)} <span>${escapeHtml(typeDef.label)}</span> <span class="changelog-pill-count">${changeTypeCounts[typeDef.key] || 0}</span>`;
-
-      typePill.addEventListener('click', () => {
-        if (filterState.types.has(typeDef.key)) {
-          filterState.types.delete(typeDef.key);
-        } else {
-          filterState.types.add(typeDef.key);
-        }
+      allPill.innerHTML = `<span>${escapeHtml(typeAllLabel)}</span> <span class="changelog-pill-count">0</span>`;
+      allPill.addEventListener('click', () => {
+        filterState.types.clear();
         writeToUrl();
         applyFilters();
       });
-      typePillsContainer.append(typePill);
+      typePillsContainer.append(allPill);
+
+      availableTypes.forEach((typeDef) => {
+        const safeKey = typeDef.key.replace(/[^a-z0-9_-]/g, '-');
+        const typePill = createTag('button', {
+          type: 'button',
+          class: `changelog-pill type-pill-${safeKey}`,
+          'aria-pressed': 'false',
+          'data-type': typeDef.key,
+        });
+
+        const color = resolveColorHex(typeDef.color, '#505050');
+        typePill.innerHTML = `${getIconSvg(typeDef.icon, color)} <span>${escapeHtml(typeDef.label)}</span> <span class="changelog-pill-count">0</span>`;
+
+        typePill.addEventListener('click', () => {
+          if (filterState.types.has(typeDef.key)) {
+            filterState.types.delete(typeDef.key);
+          } else {
+            filterState.types.add(typeDef.key);
+          }
+          writeToUrl();
+          applyFilters();
+        });
+        typePillsContainer.append(typePill);
+      });
+    }
+
+    const isAllSelected = filterState.types.size === 0;
+    const allPill = typePillsContainer.querySelector('.changelog-pill-all');
+    if (allPill) {
+      allPill.setAttribute('aria-pressed', isAllSelected ? 'true' : 'false');
+      allPill.classList.toggle('is-selected', isAllSelected);
+      const countEl = allPill.querySelector('.changelog-pill-count');
+      if (countEl) countEl.textContent = String(totalMatchingChanges);
+    }
+
+    availableTypes.forEach((typeDef) => {
+      const isSelected = filterState.types.has(typeDef.key);
+      const typePill = Array.from(typePillsContainer.children)
+        .find((el) => !el.classList.contains('changelog-pill-all') && el.getAttribute('data-type') === typeDef.key);
+      if (!typePill) return;
+      typePill.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+      typePill.classList.toggle('is-selected', isSelected);
+      const countEl = typePill.querySelector('.changelog-pill-count');
+      if (countEl) countEl.textContent = String(changeTypeCounts[typeDef.key] || 0);
     });
   }
 
@@ -1583,6 +1808,7 @@ export default async function decorate(block) {
       decoratePreformattedCode(pre);
     });
     decorateInlineCodes(resultsContainer);
+    normalizeChangelogLinks(resultsContainer);
   }
 
   function updateSummary(totalMatchingChanges, matchingReleasesCount) {
