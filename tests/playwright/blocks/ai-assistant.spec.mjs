@@ -26,7 +26,10 @@ const testConversation = {
   sessionId: null,
 };
 
-async function openAssistant(page) {
+async function openAssistant(page, {
+  conversation = testConversation,
+  markdown = null,
+} = {}) {
   // Legacy view tests must not fall through to assistant endpoints either.
   await page.route('**/*', async (route) => {
     const request = route.request();
@@ -46,7 +49,7 @@ async function openAssistant(page) {
     '**/marked@18.0.5/lib/marked.umd.js*',
     (route) => route.fulfill({
       contentType: 'application/javascript',
-      body: [
+      body: markdown ?? [
         'window.marked = { use() {}, parse(text) {',
         'return `<p>${text}</p>`;',
         '} };',
@@ -63,9 +66,9 @@ async function openAssistant(page) {
       ].join(' '),
     }),
   );
-  await page.addInitScript((conversation) => {
+  await page.addInitScript((seed) => {
     try {
-      sessionStorage.setItem('ai-assistant-chat-history', JSON.stringify(conversation));
+      sessionStorage.setItem('ai-assistant-chat-history', JSON.stringify(seed));
     } catch {
       // Storage may be unavailable in the initial about:blank document.
     }
@@ -74,7 +77,7 @@ async function openAssistant(page) {
     } catch {
       // Storage may be unavailable in the initial about:blank document.
     }
-  }, testConversation);
+  }, conversation);
 
   await openDevDocsReferencePage(page, {
     path,
@@ -85,8 +88,9 @@ async function openAssistant(page) {
   await expect(launcher).toBeVisible();
   await launcher.click();
   await expect(page.locator(chatWindow)).toBeVisible();
-  await expect(page.locator('.chat-bubble')).toHaveCount(2);
-  await expect(page.locator('.chat-suggested-questions-button')).toHaveCount(4);
+  await expect(page.locator('.chat-bubble')).toHaveCount(conversation.messages.length);
+  await expect(page.locator('.chat-suggested-questions-button'))
+    .toHaveCount(conversation.suggestedQuestions.length);
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -234,6 +238,120 @@ test.describe('AI Assistant dialog and compact view', () => {
       expect(desktopBox.y).toBe(45);
       expect(desktopBox.width).toBeCloseTo(615.2, 1);
       expect(desktopBox.height).toBe(810);
+    },
+  );
+
+  test(
+    'wraps long unbroken code blocks without horizontal overflow across views',
+    async ({ page }) => {
+      const longCurl = [
+        'curl -X POST &quot;https://ims-na1.adobelogin.com/ims/token/v3&quot; \\',
+        '  -d &quot;grant_type=client_credentials&amp;client_id=YOUR_CLIENT_ID'
+          + '&amp;client_secret=YOUR_CLIENT_SECRET'
+          + '&amp;scope=openid,AdobeID,read_organizations&quot;',
+      ].join('\n');
+      const longJson = [
+        '{',
+        '  &quot;endpoint&quot;: &quot;https://developers.adobe.com/developer-console'
+          + '/docs/guides/authentication/ServerToServerAuthentication'
+          + '/implementation/credential-rotation-example&quot;',
+        '}',
+      ].join('\n');
+      const longEnv = 'SUPER_LONG_UNBROKEN_ENVIRONMENT_VARIABLE_NAME_FOR_OAUTH_ROTATION'
+        + '=1234567890abcdef1234567890abcdef';
+      const codeConversation = {
+        messages: [
+          {
+            id: 'code-question',
+            content: '<p>Give me the OAuth rotation curl command in a code block.</p>',
+            source: 'user',
+          },
+          {
+            id: 'code-answer',
+            content: [
+              '<p>Rotate OAuth Server-to-Server credentials:</p>',
+              `<pre><code class="language-bash">${longCurl}</code></pre>`,
+              '<ol><li><p>Reference endpoint:</p>',
+              `<pre><code class="language-json">${longJson}</code></pre>`,
+              '</li></ol>',
+              `<pre><code>${longEnv}</code></pre>`,
+            ].join(''),
+            source: 'ai',
+          },
+        ],
+        suggestedQuestions: [],
+        sessionId: null,
+      };
+
+      await openAssistant(page, {
+        conversation: codeConversation,
+        markdown: 'window.marked = { use() {}, parse(text) { return text; } };',
+      });
+
+      const answer = page.locator('.chat-bubble[data-message-id="code-answer"]');
+      await expect(answer.locator('.code-toolbar')).toHaveCount(3);
+      await expect(answer.locator('pre.line-numbers .line-numbers-rows')).toHaveCount(3);
+      await expect(answer.locator('.code-toolbar .copy-to-clipboard-button')).toHaveCount(3);
+
+      // Wait for the chat window opening transition so Prism's resize handler settles.
+      await page.locator(chatWindow).evaluate(async (element) => {
+        await Promise.all(element.getAnimations().map((animation) => animation.finished));
+      });
+
+      const expectNoHorizontalOverflow = async () => {
+        await expect.poll(() => page.evaluate(() => {
+          const content = document.querySelector('.chat-window-content');
+          const contentRect = content.getBoundingClientRect();
+          const bubble = document.querySelector('.chat-bubble[data-message-id="code-answer"]');
+          const bubbleContent = bubble.querySelector('.chat-bubble-content');
+          const pres = [...bubble.querySelectorAll('pre')];
+          return {
+            contentOverflow: content.scrollWidth > content.clientWidth,
+            bubbleOverflow: bubble.scrollWidth > bubble.clientWidth,
+            bubbleContentOverflow: bubbleContent.scrollWidth > bubbleContent.clientWidth,
+            preOverflows: pres.map((pre) => pre.scrollWidth > pre.clientWidth),
+            codeStyles: pres.map((pre) => {
+              const cs = getComputedStyle(pre.querySelector('code'));
+              return { whiteSpace: cs.whiteSpace, overflowWrap: cs.overflowWrap };
+            }),
+            copyButtonsInsideContent: pres.map((pre) => {
+              const btn = pre.parentElement.querySelector('.copy-to-clipboard-button');
+              const btnRect = btn.getBoundingClientRect();
+              return btnRect.left >= contentRect.left && btnRect.right <= contentRect.right;
+            }),
+          };
+        })).toEqual({
+          contentOverflow: false,
+          bubbleOverflow: false,
+          bubbleContentOverflow: false,
+          preOverflows: [false, false, false],
+          codeStyles: [
+            { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+            { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+            { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' },
+          ],
+          copyButtonsInsideContent: [true, true, true],
+        });
+      };
+
+      await expectNoHorizontalOverflow();
+
+      // Confirm wrapped lines still update Prism's line-number row heights.
+      await expect.poll(() => answer.locator('pre').nth(2).evaluate((pre) => {
+        const lineHeight = parseFloat(getComputedStyle(pre).lineHeight);
+        const firstRowHeight = pre.querySelector('.line-numbers-rows > span')
+          .getBoundingClientRect().height;
+        return firstRowHeight > lineHeight * 1.5;
+      })).toBe(true);
+
+      await page.locator(viewToggle).click();
+      await expect(page.locator(chatWindow)).toHaveAttribute('aria-modal', 'true');
+      await expectNoHorizontalOverflow();
+
+      await page.locator(viewToggle).click();
+      await expect(page.locator(chatWindow)).toHaveAttribute('aria-modal', 'false');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expectNoHorizontalOverflow();
     },
   );
 
