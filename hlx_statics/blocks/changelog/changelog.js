@@ -5,12 +5,13 @@ import {
   getResourceUrl,
 } from '../../scripts/lib-adobeio.js';
 import decoratePreformattedCode from '../../components/code.js';
+import { loadCSS } from '../../scripts/lib-helix.js';
 
 // Color map for standard changelog and Spectrum semantic colors
 const COLOR_HEX_MAP = {
   red: '#D31510',
-  orange: '#E68619',
-  yellow: '#D48800',
+  orange: '#B44D00',
+  yellow: '#9A6300',
   green: '#0A7C52',
   blue: '#0265DC',
   navy: '#001F5C',
@@ -25,7 +26,7 @@ const MONTH_NAMES = [
 ];
 
 // Function to resolve authored color names or hex codes
-function resolveColorHex(colorValue, fallbackHex = '#0265DC') {
+function resolveColorHex(colorValue, fallbackHex = COLOR_HEX_MAP.blue) {
   if (!colorValue) return fallbackHex;
   const normalized = String(colorValue).trim().toLowerCase();
   if (COLOR_HEX_MAP[normalized]) return COLOR_HEX_MAP[normalized];
@@ -34,15 +35,15 @@ function resolveColorHex(colorValue, fallbackHex = '#0265DC') {
   return fallbackHex;
 }
 
-// Standard change types
+// Standard change types ordered by alert severity (single source of truth for badges and inline alerts)
 const ALL_TYPES = [
-  { key: 'breaking', label: 'Breaking', icon: 'breaking', color: 'red' },
-  { key: 'removed', label: 'Removed', icon: 'removed', color: 'red' },
-  { key: 'deprecated', label: 'Deprecated', icon: 'deprecated', color: 'orange' },
-  { key: 'new', label: 'New', icon: 'new', color: 'blue' },
-  { key: 'improved', label: 'Improved', icon: 'improved', color: 'blue' },
-  { key: 'fixed', label: 'Fixed', icon: 'fixed', color: 'green' },
-  { key: 'docs', label: 'Docs', icon: 'docs', color: 'grey' },
+  { key: 'breaking', label: 'Breaking', icon: 'breaking', color: 'red', variant: 'negative', alertVariant: 'error' },
+  { key: 'removed', label: 'Removed', icon: 'removed', color: 'red', variant: 'negative', alertVariant: 'error' },
+  { key: 'deprecated', label: 'Deprecated', icon: 'deprecated', color: 'orange', variant: 'notice', alertVariant: 'warning' },
+  { key: 'new', label: 'New', icon: 'new', color: 'blue', variant: 'informative', alertVariant: 'info' },
+  { key: 'improved', label: 'Improved', icon: 'improved', color: 'blue', variant: 'informative', alertVariant: 'info' },
+  { key: 'fixed', label: 'Fixed', icon: 'fixed', color: 'green', variant: 'positive', alertVariant: 'success' },
+  { key: 'docs', label: 'Docs', icon: 'docs', color: 'grey', variant: 'neutral', alertVariant: 'neutral' },
 ];
 
 // Function to get inline SVG icons for change types and UI elements
@@ -51,13 +52,13 @@ function getIconSvg(changeType, customColor) {
   const color = customColor || resolveColorHex(defaultType?.color, '#505050');
 
   const iconSvgs = {
-    breaking: `<svg class="changelog-type-icon icon-breaking" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="${color}" d="M8 1l7 7-7 7-7-7z"/></svg>`,
-    removed: `<svg class="changelog-type-icon icon-removed" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="none" stroke="${color}" stroke-width="2" d="M8 2.5l5.5 5.5-5.5 5.5-5.5-5.5z"/></svg>`,
-    deprecated: `<svg class="changelog-type-icon icon-deprecated" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="${color}" d="M8 2l7 12H1z"/></svg>`,
-    new: `<svg class="changelog-type-icon icon-new" viewBox="0 0 16 16" width="9" height="9" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="${color}"/></svg>`,
-    improved: `<svg class="changelog-type-icon icon-improved" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="${color}" stroke-width="2"/></svg>`,
-    fixed: `<svg class="changelog-type-icon icon-fixed" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 8.5l3.5 3.5 6.5-7"/></svg>`,
-    docs: `<svg class="changelog-type-icon icon-docs" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 2h5.5L13 5.5V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 2v4h4"/></svg>`,
+    breaking: `<svg class="changelog-type-icon icon-breaking" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="${color}" d="M8 1.5l6.5 6.5L8 14.5 1.5 8z"/></svg>`,
+    removed: `<svg class="changelog-type-icon icon-removed" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="none" stroke="${color}" stroke-width="2" d="M8 2.5l5.5 5.5-5.5 5.5-5.5-5.5z"/></svg>`,
+    deprecated: `<svg class="changelog-type-icon icon-deprecated" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="${color}" d="M8 2l6.5 11.5h-13z"/></svg>`,
+    new: `<svg class="changelog-type-icon icon-new" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="${color}"/></svg>`,
+    improved: `<svg class="changelog-type-icon icon-improved" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="${color}" stroke-width="2"/></svg>`,
+    fixed: `<svg class="changelog-type-icon icon-fixed" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 8.5l3.5 3.5 6.5-7"/></svg>`,
+    docs: `<svg class="changelog-type-icon icon-docs" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 2h5.5L13 5.5V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 2v4h4"/></svg>`,
     chevron: '<svg class="changelog-chevron-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6l4 4 4-4"/></svg>',
     close: '<svg class="changelog-tag-close-icon" viewBox="0 0 36 36" width="9" height="9" aria-hidden="true" fill="currentColor"><path d="M26.485 6.686L18 15.172 9.515 6.686a1 1 0 0 0-1.414 0L6.686 8.1a1 1 0 0 0 0 1.414L15.172 18l-8.486 8.485a1 1 0 0 0 0 1.414L8.1 29.314a1 1 0 0 0 1.414 0L18 20.828l8.485 8.486a1 1 0 0 0 1.414 0l1.415-1.414a1 1 0 0 0 0-1.414L20.828 18l8.486-8.485a1 1 0 0 0 0-1.414L27.9 6.686a1 1 0 0 0-1.415 0z"/></svg>',
     filter: '<svg class="changelog-filters-header-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M1.5 2.5h13a.5.5 0 0 1 .38.82l-5.38 6.18V13.5a.5.5 0 0 1-.72.45l-2-1A.5.5 0 0 1 6.5 12.5V9.5L1.12 3.32a.5.5 0 0 1 .38-.82z"/></svg>',
@@ -67,7 +68,7 @@ function getIconSvg(changeType, customColor) {
     clock: '<svg class="changelog-badge-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
     search: '<svg class="changelog-search-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.5" cy="6.5" r="4.5"/><path d="M10 10l4 4"/></svg>',
   };
-  return iconSvgs[changeType] || `<svg class="changelog-type-icon icon-default" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M2 2h5.5l6.5 6.5-5.5 5.5L2 7.5V2z"/><circle cx="5" cy="5" r="1" fill="${color}"/></svg>`;
+  return iconSvgs[changeType] || `<svg class="changelog-type-icon icon-default" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M2 2h5.5l6.5 6.5-5.5 5.5L2 7.5V2z"/><circle cx="5" cy="5" r="1" fill="${color}"/></svg>`;
 }
 
 // Function to split raw change type string into tokens
@@ -104,10 +105,28 @@ function escapeHtml(text) {
 
 function cleanMarkdownPath(pathName) {
   return pathName
-    .replace(/^\/src\/pages\//, '/')
+    .replace(/^\/src\/pages(\/|$)/, '/')
     .replace(/\/index\.md\/?$/i, '/')
     .replace(/(^|\/)index\.md\/?$/i, '$1')
     .replace(/\.md\/?$/i, '');
+}
+
+function normalizeInternalPath(pathPart) {
+  const isMarkdownPath = /(?:^|\/)index\.md\/?$/i.test(pathPart) || /\.md\/?$/i.test(pathPart);
+  let normalizedPath = cleanMarkdownPath(pathPart);
+
+  if (isMarkdownPath && pathPart.startsWith('/')) {
+    const rawPrefix = document.head?.querySelector('meta[name="pathprefix"]')?.content || '';
+    const pathPrefix = rawPrefix.replace(/^\/|\/$/g, '');
+    if (pathPrefix && !normalizedPath.startsWith(`/${pathPrefix}/`) && normalizedPath !== `/${pathPrefix}`) {
+      normalizedPath = normalizedPath === '/' ? `/${pathPrefix}/` : `/${pathPrefix}${normalizedPath}`;
+    }
+  }
+
+  if (normalizedPath === '' && pathPart !== '') {
+    normalizedPath = pathPart.startsWith('/') ? '/' : './';
+  }
+  return normalizedPath;
 }
 
 // Apply site external-link handling and normalize internal .md links to rendered doc routes
@@ -125,7 +144,7 @@ function normalizeChangelogLinks(container) {
     if (/^https?:\/\//i.test(rawHref) || rawHref.startsWith('//')) {
       try {
         const parsed = new URL(anchor.href);
-        parsed.pathname = cleanMarkdownPath(parsed.pathname) || '/';
+        parsed.pathname = normalizeInternalPath(parsed.pathname) || '/';
         anchor.setAttribute('href', parsed.toString());
       } catch {
         // Leave malformed URLs unchanged
@@ -137,19 +156,7 @@ function normalizeChangelogLinks(container) {
     const pathPart = match?.[1] || '';
     const searchPart = match?.[2] || '';
     const hashPart = match?.[3] || '';
-
-    let normalizedPath = cleanMarkdownPath(pathPart);
-    if (pathPart.startsWith('/src/pages/')) {
-      const rawPrefix = document.head?.querySelector('meta[name="pathprefix"]')?.content || '';
-      const pathPrefix = rawPrefix.replace(/^\/|\/$/g, '');
-      if (pathPrefix && !normalizedPath.startsWith(`/${pathPrefix}/`) && normalizedPath !== `/${pathPrefix}`) {
-        normalizedPath = normalizedPath === '/' ? `/${pathPrefix}/` : `/${pathPrefix}${normalizedPath}`;
-      }
-    }
-
-    if (normalizedPath === '' && pathPart !== '') {
-      normalizedPath = pathPart.startsWith('/') ? '/' : './';
-    }
+    const normalizedPath = normalizeInternalPath(pathPart);
 
     anchor.setAttribute('href', `${normalizedPath}${searchPart}${hashPart}`);
   });
@@ -621,7 +628,7 @@ async function fetchAndParseResource(url) {
   }
 }
 
-// Function to create a Spectrum-styled multi-select dropdown control
+// Function to create a Spectrum-styled multi-select picker (tags rendered externally in shared TagGroup)
 function createMultiSelectDropdown({
   id,
   labelText,
@@ -629,12 +636,13 @@ function createMultiSelectDropdown({
   allLabel = 'All',
   options = [],
   selectedSet,
-  maxVisibleTags = 3,
   entityName = 'items',
   onChange,
+  onTagsChange,
 }) {
   let currentOptions = [...options];
   let isOpen = false;
+  const singularEntity = entityName.endsWith('s') ? entityName.slice(0, -1) : entityName;
 
   const group = createTag('div', { class: 'changelog-filter-group' });
 
@@ -679,57 +687,43 @@ function createMultiSelectDropdown({
 
   function updateTriggerLabel() {
     const selectedCount = selectedSet.size;
+    const isAllOrEmpty = selectedCount === 0 || selectedCount === currentOptions.length;
 
     if (isOpen) {
-      triggerText.innerHTML = '';
-      triggerText.textContent = `${selectedCount} ${entityName} selected`;
+      triggerText.textContent = `${selectedCount} ${selectedCount === 1 ? singularEntity : entityName} selected`;
       trigger.setAttribute('value', Array.from(selectedSet).join(','));
       return;
     }
 
-    if (selectedCount === 0) {
-      triggerText.innerHTML = '';
+    if (isAllOrEmpty) {
       triggerText.textContent = allLabel;
       trigger.setAttribute('value', 'all');
       return;
     }
 
-    triggerText.innerHTML = '';
+    triggerText.textContent = `${selectedCount} ${selectedCount === 1 ? singularEntity : entityName} selected`;
+    trigger.setAttribute('value', Array.from(selectedSet).join(','));
+  }
+
+  function getActiveTags() {
     const selectedOptions = currentOptions.filter((opt) => selectedSet.has(opt.value));
-    const visibleOptions = selectedOptions.slice(0, maxVisibleTags);
-    const overflowCount = selectedOptions.length - visibleOptions.length;
-
-    visibleOptions.forEach((opt) => {
-      const tag = createTag('span', { class: 'changelog-trigger-tag', 'data-value': opt.value });
-      const tagText = createTag('span');
-      tagText.textContent = opt.text;
-
-      const removeBtn = createTag('button', {
-        type: 'button',
-        class: 'changelog-trigger-tag-remove',
-        'aria-label': `Remove ${opt.text}`,
-      });
-      removeBtn.innerHTML = getIconSvg('close');
-      removeBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        e.preventDefault();
+    if (selectedOptions.length === 0 || selectedOptions.length === currentOptions.length) {
+      return [];
+    }
+    return selectedOptions.map((opt) => ({
+      filterId: id,
+      filterLabel: labelText,
+      value: opt.value,
+      text: opt.text,
+      remove: () => {
         selectedSet.delete(opt.value);
         syncCheckboxes();
         updateTriggerLabel();
         onChange(selectedSet);
-      });
-
-      tag.append(tagText, removeBtn);
-      triggerText.append(tag);
-    });
-
-    if (overflowCount > 0) {
-      const overflowBadge = createTag('span', { class: 'changelog-trigger-overflow-badge' });
-      overflowBadge.textContent = `+${overflowCount}`;
-      triggerText.append(overflowBadge);
-    }
-
-    trigger.setAttribute('value', Array.from(selectedSet).join(','));
+        onTagsChange?.();
+      },
+      focusTrigger: () => trigger.focus(),
+    }));
   }
 
   const triggerIcon = createTag('span', { class: 'changelog-multiselect-trigger-icon', 'aria-hidden': 'true' });
@@ -800,6 +794,7 @@ function createMultiSelectDropdown({
         syncCheckboxes();
         updateTriggerLabel();
         onChange(selectedSet);
+        onTagsChange?.();
       });
 
       optionCheckboxes.push({ checkbox, option: opt });
@@ -817,6 +812,7 @@ function createMultiSelectDropdown({
     syncCheckboxes();
     updateTriggerLabel();
     onChange(selectedSet);
+    onTagsChange?.();
   });
 
   searchInput.addEventListener('input', () => {
@@ -876,11 +872,13 @@ function createMultiSelectDropdown({
 
   return {
     group,
+    getActiveTags,
     update(newOptions, newSelectedSet) {
       if (newOptions) currentOptions = [...newOptions];
       if (newSelectedSet) selectedSet = newSelectedSet;
       populateOptionsList(currentOptions);
       updateTriggerLabel();
+      onTagsChange?.();
     },
   };
 }
@@ -1038,6 +1036,7 @@ function renderReleaseCard({
   authoredTypeLabels,
   modulesMap,
   hasAnyTypesInChanges = true,
+  getInlineAlertVariant = null,
 }) {
   const cardId = releaseItem.id
     || (releaseItem.version
@@ -1078,13 +1077,17 @@ function renderReleaseCard({
         .join(' ');
       const typesHtml = changeItem.types.map((typeKey) => {
         const typeDefinition = availableTypes.find((item) => item.key === typeKey);
+        const defaultType = ALL_TYPES.find((item) => item.key === typeKey);
         const iconType = typeDefinition?.icon || typeKey;
         const typeLabel = typeDefinition?.label || formatTypeLabel(typeKey, authoredTypeLabels.get(typeKey));
-        const colorHex = resolveColorHex(typeDefinition?.color, '#505050');
+        const variant = defaultType?.variant || 'neutral';
+        const iconColor = defaultType
+          ? resolveColorHex(defaultType.color)
+          : resolveColorHex(typeDefinition?.color, COLOR_HEX_MAP.grey);
         const safeTypeClass = typeKey.replace(/[^a-z0-9_-]/g, '-');
         return `
-          <div class="spectrum-Body spectrum-Body--sizeS spectrum-Body-strong changelog-change-type type-${safeTypeClass}" style="color: ${colorHex};">
-            ${getIconSvg(iconType, colorHex)} <span>${escapeHtml(typeLabel)}</span>
+          <div class="spectrum-Body spectrum-Body--sizeS spectrum-Body-strong changelog-change-type changelog-badge--${variant} type-${safeTypeClass}">
+            ${getIconSvg(iconType, iconColor)}<span>${escapeHtml(typeLabel)}</span>
           </div>
         `;
       }).join('');
@@ -1095,10 +1098,19 @@ function renderReleaseCard({
         : '';
 
       const openBadgeHtml = changeItem.open ? '<span class="changelog-badge changelog-badge-open">Still open</span>' : '';
+      const alertType = ALL_TYPES.find((t) => changeItem.types.includes(t.key))
+        || { alertVariant: 'neutral' };
+      const inlineAlertVariant = getInlineAlertVariant
+        ? getInlineAlertVariant({ contains: (cls) => cls === alertType.alertVariant })
+        : { class: `spectrum-InLineAlert--${alertType.alertVariant}`, icon: '' };
+
       const actionHtml = changeItem.action ? `
-        <div class="changelog-what-to-do ${typeClassList}">
-          <strong class="what-to-do-title">What to do:</strong>
-          <span>${renderMarkdown(changeItem.action)}</span>
+        <div class="inlinealert-wrapper">
+          <div class="changelog-what-to-do spectrum-InLineAlert ${inlineAlertVariant.class}" role="note">
+            ${inlineAlertVariant.icon}
+            <div class="spectrum-InLineAlert-header">What to do</div>
+            <div class="spectrum-InLineAlert-content">${renderMarkdown(changeItem.action)}</div>
+          </div>
         </div>
       ` : '';
 
@@ -1300,6 +1312,19 @@ export default async function decorate(block) {
       changes: releaseChanges,
     });
   });
+
+  // Load inlinealert block CSS and variant helper only when at least one change includes an action callout
+  let getInlineAlertVariant = null;
+  const hasInlineAlerts = releases.some((rel) => rel.changes.some((item) => Boolean(item.action)));
+  if (hasInlineAlerts) {
+    const [, inlineAlertMod] = await Promise.all([
+      new Promise((resolve) => {
+        loadCSS(`${window.hlx?.codeBasePath || '/hlx_statics'}/blocks/inlinealert/inlinealert.css`, resolve);
+      }),
+      import('../inlinealert/inlinealert.js'),
+    ]);
+    getInlineAlertVariant = inlineAlertMod.getVariant;
+  }
 
   // Assign stable, unique anchor IDs across all non-archived releases before filtering
   const slugifyAnchorPart = (value) => String(value || '')
@@ -1527,9 +1552,68 @@ export default async function decorate(block) {
   filterCard.append(filterCardHeader);
 
   const dropdownRow = createTag('div', { class: 'changelog-filter-row-dropdowns' });
+  const activeTagsContainer = createTag('div', {
+    class: 'changelog-tag-group',
+    role: 'list',
+    'aria-label': 'Selected filters',
+    hidden: true,
+  });
   const pillRows = [];
 
   let moduleMultiSelect = null;
+  let yearMultiSelect = null;
+  let monthMultiSelect = null;
+
+  function renderActiveTags() {
+    activeTagsContainer.innerHTML = '';
+    const allTags = [
+      ...(moduleMultiSelect ? moduleMultiSelect.getActiveTags() : []),
+      ...(yearMultiSelect ? yearMultiSelect.getActiveTags() : []),
+      ...(monthMultiSelect ? monthMultiSelect.getActiveTags() : []),
+    ];
+
+    if (allTags.length === 0) {
+      activeTagsContainer.hidden = true;
+      return;
+    }
+
+    activeTagsContainer.hidden = false;
+    allTags.forEach((tagItem, idx) => {
+      const tag = createTag('div', {
+        class: 'changelog-tag',
+        role: 'listitem',
+        'data-filter': tagItem.filterId,
+        'data-value': tagItem.value,
+      });
+
+      const prefixSpan = createTag('span', { class: 'changelog-tag-prefix' });
+      prefixSpan.textContent = `${tagItem.filterLabel}:`;
+
+      const tagLabel = createTag('span', { class: 'changelog-tag-label' });
+      tagLabel.textContent = tagItem.text;
+
+      const removeBtn = createTag('button', {
+        type: 'button',
+        class: 'changelog-tag-remove',
+        'aria-label': `Remove ${tagItem.filterLabel} ${tagItem.text}`,
+      });
+      removeBtn.innerHTML = getIconSvg('close');
+      removeBtn.addEventListener('click', () => {
+        tagItem.remove();
+        const remainingButtons = activeTagsContainer.querySelectorAll('.changelog-tag-remove');
+        if (remainingButtons.length > 0) {
+          const targetIdx = Math.min(idx, remainingButtons.length - 1);
+          remainingButtons[targetIdx].focus();
+        } else {
+          tagItem.focusTrigger();
+        }
+      });
+
+      tag.append(prefixSpan, tagLabel, removeBtn);
+      activeTagsContainer.append(tag);
+    });
+  }
+
   if (showModuleFilter) {
     moduleMultiSelect = createMultiSelectDropdown({
       id: 'changelog-filter-module',
@@ -1538,17 +1622,16 @@ export default async function decorate(block) {
       allLabel: moduleAllLabel,
       options: moduleOptions,
       selectedSet: filterState.modules,
-      maxVisibleTags: 3,
       entityName: 'modules',
       onChange: () => {
         writeToUrl();
         applyFilters();
       },
+      onTagsChange: renderActiveTags,
     });
     dropdownRow.append(moduleMultiSelect.group);
   }
 
-  let yearMultiSelect = null;
   if (showYearFilter) {
     yearMultiSelect = createMultiSelectDropdown({
       id: 'changelog-filter-year',
@@ -1557,18 +1640,17 @@ export default async function decorate(block) {
       allLabel: yearAllLabel,
       options: yearOptions.map((y) => ({ value: y, text: y })),
       selectedSet: filterState.years,
-      maxVisibleTags: 3,
       entityName: 'years',
       onChange: () => {
         updateMonthControlOptions();
         writeToUrl();
         applyFilters();
       },
+      onTagsChange: renderActiveTags,
     });
     dropdownRow.append(yearMultiSelect.group);
   }
 
-  let monthMultiSelect = null;
   if (showMonthFilter) {
     monthMultiSelect = createMultiSelectDropdown({
       id: 'changelog-filter-month',
@@ -1577,12 +1659,12 @@ export default async function decorate(block) {
       allLabel: monthAllLabel,
       options: getMonthOptions(),
       selectedSet: filterState.months,
-      maxVisibleTags: 2,
       entityName: 'months',
       onChange: () => {
         writeToUrl();
         applyFilters();
       },
+      onTagsChange: renderActiveTags,
     });
     dropdownRow.append(monthMultiSelect.group);
   }
@@ -1596,7 +1678,10 @@ export default async function decorate(block) {
     pillRows.push(typeRow);
   }
 
-  if (dropdownRow.children.length > 0) filterCard.append(dropdownRow);
+  if (dropdownRow.children.length > 0) {
+    filterCard.append(dropdownRow, activeTagsContainer);
+    renderActiveTags();
+  }
   pillRows.forEach((pillRow) => filterCard.append(pillRow));
 
   // 3. Dynamic Archive section
@@ -1665,11 +1750,11 @@ export default async function decorate(block) {
   function renderPills(changeTypeCounts, totalMatchingChanges) {
     if (!typePillsContainer) return;
 
-    // Build pill buttons once and update attributes/counts in-place so keyboard focus stays intact
+    // Build toggle buttons once and update attributes/counts in-place so keyboard focus stays intact
     if (typePillsContainer.children.length === 0) {
       const allPill = createTag('button', {
         type: 'button',
-        class: 'changelog-pill changelog-pill-all',
+        class: 'changelog-pill changelog-toggle-button changelog-pill-all',
         'aria-pressed': 'false',
       });
       allPill.innerHTML = `<span>${escapeHtml(typeAllLabel)}</span> <span class="changelog-pill-count">0</span>`;
@@ -1684,7 +1769,7 @@ export default async function decorate(block) {
         const safeKey = typeDef.key.replace(/[^a-z0-9_-]/g, '-');
         const typePill = createTag('button', {
           type: 'button',
-          class: `changelog-pill type-pill-${safeKey}`,
+          class: `changelog-pill changelog-toggle-button type-pill-${safeKey}`,
           'aria-pressed': 'false',
           'data-type': typeDef.key,
         });
@@ -1796,6 +1881,7 @@ export default async function decorate(block) {
           authoredTypeLabels,
           modulesMap,
           hasAnyTypesInChanges,
+          getInlineAlertVariant,
         });
         releaseList.appendChild(releaseCard);
       });
@@ -1822,12 +1908,11 @@ export default async function decorate(block) {
 
     const changesText = `${totalMatchingChanges} ${totalMatchingChanges === 1 ? 'change' : 'changes'}`;
     const releasesText = `${matchingReleasesCount} ${matchingReleasesCount === 1 ? 'release' : 'releases'}`;
-    const releasesBadge = `<span class="changelog-summary-badge changelog-summary-badge-releases">${getIconSvg('layers')}<span>${releasesText}</span></span>`;
-    const olderBadge = isArchiveEnabled && totalArchivedReleasesCount > 0
-      ? `<span class="changelog-summary-badge changelog-summary-badge-older">${getIconSvg('clock')}<span>${totalArchivedReleasesCount} ${archiveSectionLabel.toLowerCase()}</span></span>`
+    const olderHtml = isArchiveEnabled && totalArchivedReleasesCount > 0
+      ? `<span class="changelog-summary-divider" aria-hidden="true"></span><span class="changelog-summary-stat">${totalArchivedReleasesCount} ${archiveSectionLabel.toLowerCase()}</span>`
       : '';
 
-    summaryText.innerHTML = `<span class="changelog-summary-results-text">Results: <strong>${changesText}</strong></span><span class="changelog-summary-divider" aria-hidden="true"></span>${releasesBadge}${olderBadge}`;
+    summaryText.innerHTML = `<span class="changelog-summary-results-text">Results: <strong>${changesText}</strong></span><span class="changelog-summary-divider" aria-hidden="true"></span><span class="changelog-summary-stat">${releasesText}</span>${olderHtml}`;
     if (clearFiltersButton) {
       clearFiltersButton.hidden = !isFiltered;
     }
