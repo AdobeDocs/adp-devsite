@@ -118,6 +118,28 @@
     }
 }
 
+/* Keep the launcher above the feedback bar; the open chat retains its viewport positioning. */
+.contributors-wrapper:has(> .contributors:not([hidden])) > .ai-assistant-wrapper.ai-assistant-docked:not(.ai-assistant-expanded) {
+   position: relative;
+   inset: auto;
+   width: 48px;
+   height: 48px;
+
+   .ai-assistant-panel {
+       position: absolute;
+       right: 0;
+       bottom: 0;
+   }
+
+   .ai-assistant-panel:not(:has(.chat-window.show)) {
+       padding: 0;
+   }
+
+   .ai-assistant-panel:has(.chat-window.show) {
+       position: fixed;
+   }
+}
+
 /*
 * MARK: Chat Button
 */

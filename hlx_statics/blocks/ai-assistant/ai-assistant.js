@@ -131,6 +131,20 @@ export default async function decorate(block) {
 
   block.appendChild(panel);
 
+  const contributors = document.querySelector("main .contributors-wrapper");
+  const assistantWrapper = block.closest(".ai-assistant-wrapper");
+  if (contributors && assistantWrapper) {
+    contributors.appendChild(assistantWrapper);
+    // Keep help reachable when the feedback row scrolls away above the footer.
+    const observer = new IntersectionObserver(([entry]) => {
+      assistantWrapper.classList.toggle(
+        "ai-assistant-docked",
+        entry.isIntersecting && entry.intersectionRatio === 1,
+      );
+    }, { threshold: 1 });
+    observer.observe(contributors);
+  }
+
   ELEMENTS.CHAT_WINDOW_CONTENT?.addEventListener("scroll", onUserScroll);
   ELEMENTS.CHAT_BUTTON?.addEventListener("click", toggleChatWindow);
   ELEMENTS.CHAT_WINDOW_VIEW_TOGGLE?.addEventListener(
