@@ -62,4 +62,37 @@ test.describe('Fragment reference', () => {
     await expectChecklist(page);
     expect(fragmentRequests).toBe(1);
   });
+
+  test('resolves media relative to the prefixed fragment URL', async ({ page }) => {
+    await openFragmentReferencePage(page);
+    await page.evaluate(() => {
+      const meta = document.querySelector('meta[name="pathprefix"]')
+        || document.head.appendChild(document.createElement('meta'));
+      meta.name = 'pathprefix';
+      meta.content = '/commerce/webapi';
+    });
+
+    let requestedUrl;
+    await page.route(/\/commerce\/webapi\/_includes\/fragment-pathprefix-test\.(?:md|plain\.html)(?:\?.*)?$/, (route) => {
+      requestedUrl = route.request().url();
+      return route.fulfill({
+        contentType: 'text/html',
+        body: '<main><picture><source srcset="./media_fixture.svg"><img src="./media_fixture.svg" alt="fixture"></picture></main>',
+      });
+    });
+
+    const mediaUrls = await page.evaluate(async () => {
+      const { loadFragment } = await import('/hlx_statics/blocks/fragment/fragment.js');
+      const fragment = await loadFragment('/_includes/fragment-pathprefix-test.md');
+      return {
+        imageSrc: fragment.querySelector('img').src,
+        sourceSrcset: fragment.querySelector('source').getAttribute('srcset'),
+      };
+    });
+
+    expect(requestedUrl, 'the fragment should be fetched under the site prefix').toBeDefined();
+    const expectedImageUrl = new URL('./media_fixture.svg', requestedUrl).href;
+    expect(mediaUrls.imageSrc).toBe(expectedImageUrl);
+    expect(mediaUrls.sourceSrcset).toBe(expectedImageUrl);
+  });
 });
