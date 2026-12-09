@@ -143,9 +143,10 @@ import {
     // Always run initialization for both cached and fresh fragments
     if (main) {
       // reset base path for media to fragment base
+      const fragmentBaseUrl = new URL(fetchPathUrl, window.location);
       const resetAttributeBase = (tag, attr) => {
         main.querySelectorAll(`${tag}[${attr}^="./media_"]`).forEach((elem) => {
-          elem[attr] = new URL(elem.getAttribute(attr), new URL(path, window.location)).href;
+          elem[attr] = new URL(elem.getAttribute(attr), fragmentBaseUrl).href;
         });
       };
       resetAttributeBase('img', 'src');
