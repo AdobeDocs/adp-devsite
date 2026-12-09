@@ -147,7 +147,7 @@ export default async function decorate(block) {
   dismissButton.classList.add('contributors-dismiss');
   dismissButton.setAttribute('aria-label', 'Dismiss');
   dismissButton.innerHTML = '&#x2715;';
-  dismissButton.addEventListener('click', () => { block.style.display = 'none'; });
+  dismissButton.addEventListener('click', () => { block.hidden = true; });
 
   firstDiv.append(lastUpdate, feedback, dismissButton);
 
@@ -164,7 +164,7 @@ export default async function decorate(block) {
     modal.classList.remove('show');
     setTimeout(() => {
       modal.style.display = 'none';
-      block.style.display = 'none';
+      block.hidden = true;
     }, 10);
   }
 

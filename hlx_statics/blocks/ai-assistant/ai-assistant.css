@@ -62,6 +62,7 @@
     --magenta-900: #ff3377;
     --red-900: #fc432e;
     --indigo-900: #8077fe;
+    --button-size: 48px;
 
     position: fixed;
     bottom: 0;
@@ -79,7 +80,6 @@
         var(--indigo-900) 100%
     );
     --container-padding: 40px;
-    --button-size: 48px;
     --opening-transition-duration: 0.25s;
 
     display: flex;
@@ -115,6 +115,30 @@
             background: rgb(0 0 0 / 50%);
             pointer-events: auto;
         }
+    }
+}
+
+/* Keep the launcher out of flow so docking doesn't shift page content.
+   The open chat keeps its existing viewport positioning. */
+.contributors-wrapper:has(> .contributors:not([hidden])) > .ai-assistant-wrapper.ai-assistant-docked:not(.ai-assistant-expanded) {
+    position: absolute;
+    inset: auto 0 auto auto;
+    margin-top: calc(-1 * var(--button-size) - 16px);
+    width: var(--button-size);
+    height: var(--button-size);
+
+    .ai-assistant-panel {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+    }
+
+    .ai-assistant-panel:not(:has(.chat-window.show)) {
+        padding: 0;
+    }
+
+    .ai-assistant-panel:has(.chat-window.show) {
+        position: fixed;
     }
 }
 
