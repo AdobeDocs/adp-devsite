@@ -1,3 +1,6 @@
+@import url('../edition/edition.css');
+@import url('../inlinealert/inlinealert.css');
+
 main div.changelog-wrapper div.changelog {
 
   /* 1. Container & Base Layout */
@@ -499,7 +502,6 @@ main div.changelog-wrapper div.changelog {
     gap: 0;
   }
 
-  .changelog-pill,
   .changelog-toggle-button {
     position: relative;
     display: inline-flex;
@@ -557,19 +559,6 @@ main div.changelog-wrapper div.changelog {
       .changelog-pill-count {
         color: rgba(255, 255, 255, 0.9);
       }
-
-      .changelog-type-icon {
-
-        path[fill]:not([fill="none"]),
-        circle[fill]:not([fill="none"]) {
-          fill: currentColor;
-        }
-
-        path[stroke]:not([stroke="none"]),
-        circle[stroke]:not([stroke="none"]) {
-          stroke: currentColor;
-        }
-      }
     }
   }
 
@@ -585,7 +574,6 @@ main div.changelog-wrapper div.changelog {
     flex-shrink: 0;
   }
 
-  /* 7. Table Headings & Release Cards */
   .changelog-results {
     margin-top: 10px;
   }
@@ -730,66 +718,17 @@ main div.changelog-wrapper div.changelog {
     width: 100%;
   }
 
-  /* React Spectrum subtle Badge styles */
-  .changelog-change-type {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 8px;
-    min-height: 24px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.3;
-    background-color: #ececec;
-    color: #222222;
-    width: fit-content;
-    max-width: 100%;
-    white-space: normal;
-    word-break: break-word;
-    overflow-wrap: anywhere;
-    box-sizing: border-box;
+  .edition-wrapper {
+    padding: 0;
 
     .changelog-type-icon {
-      display: block;
-      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
     }
 
     span {
-      word-break: break-word;
-      overflow-wrap: anywhere;
-    }
-
-    &.changelog-badge--informative,
-    &.type-new,
-    &.type-improved {
-      background-color: #ebf3fc;
-      color: #0265dc;
-    }
-
-    &.changelog-badge--positive,
-    &.type-fixed {
-      background-color: #eaf7ec;
-      color: #0a7c52;
-    }
-
-    &.changelog-badge--negative,
-    &.type-breaking,
-    &.type-removed {
-      background-color: #fdf2f2;
-      color: #d31510;
-    }
-
-    &.changelog-badge--notice,
-    &.type-deprecated {
-      background-color: #fef0d9;
-      color: #7a3400;
-    }
-
-    &.changelog-badge--neutral,
-    &.type-docs {
-      background-color: #ececec;
-      color: #222222;
+      vertical-align: middle;
     }
   }
 
@@ -963,7 +902,10 @@ main div.changelog-wrapper div.changelog {
     }
   }
 
+  /* Layout overrides for reused blocks/inlinealert/inlinealert.css callouts */
   .inlinealert-wrapper {
+    margin-top: 10px;
+    padding: 0;
     width: 100%;
     min-width: 0;
 
@@ -1127,7 +1069,6 @@ main div.changelog-wrapper div.changelog {
       gap: 6px;
     }
 
-    .changelog-pill,
     .changelog-toggle-button {
       margin-inline-start: 0;
       border-radius: 4px;
