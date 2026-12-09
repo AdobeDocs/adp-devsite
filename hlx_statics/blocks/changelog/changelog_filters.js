@@ -175,7 +175,7 @@ export function createFilterCard({
   }
   pillRows.forEach((pillRow) => filterCard.append(pillRow));
 
-  function renderPills(changeTypeCounts, totalMatchingChanges) {
+  function renderPills(changeTypeCounts, totalAllTypesChanges) {
     if (!typePillsContainer) return;
 
     // Build toggle buttons once and update attributes/counts in-place so keyboard focus stays intact
@@ -221,7 +221,7 @@ export function createFilterCard({
       allPill.setAttribute('aria-pressed', isAllSelected ? 'true' : 'false');
       allPill.classList.toggle('is-selected', isAllSelected);
       const countEl = allPill.querySelector('.changelog-pill-count');
-      if (countEl) countEl.textContent = String(totalMatchingChanges);
+      if (countEl) countEl.textContent = String(totalAllTypesChanges);
     }
 
     availableTypes.forEach((typeDef) => {

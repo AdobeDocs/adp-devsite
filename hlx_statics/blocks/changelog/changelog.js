@@ -368,6 +368,7 @@ export default async function decorate(block) {
     const isAllTypes = !showTypeFilter || filterState.types.size === 0;
 
     let totalMatchingChanges = 0;
+    let totalAllTypesChanges = 0;
     const changeTypeCounts = {};
     availableTypes.forEach((t) => { changeTypeCounts[t.key] = 0; });
 
@@ -380,6 +381,7 @@ export default async function decorate(block) {
           || (filterState.modules.size > 0 && changeItem.modules.some((m) => filterState.modules.has(m)));
         if (!modMatch) return false;
 
+        totalAllTypesChanges += 1;
         changeItem.types.forEach((tk) => {
           if (changeTypeCounts[tk] !== undefined) changeTypeCounts[tk] += 1;
         });
@@ -396,7 +398,12 @@ export default async function decorate(block) {
       }
     });
 
-    return { matchingReleases, totalMatchingChanges, changeTypeCounts };
+    return {
+      matchingReleases,
+      totalMatchingChanges,
+      totalAllTypesChanges,
+      changeTypeCounts,
+    };
   }
 
   const container = createTag('div', { class: 'changelog-container' });
@@ -423,8 +430,13 @@ export default async function decorate(block) {
   }
 
   function applyFilters() {
-    const { matchingReleases, totalMatchingChanges, changeTypeCounts } = getFilteredData();
-    filterBar.renderPills(changeTypeCounts, totalMatchingChanges);
+    const {
+      matchingReleases,
+      totalMatchingChanges,
+      totalAllTypesChanges,
+      changeTypeCounts,
+    } = getFilteredData();
+    filterBar.renderPills(changeTypeCounts, totalAllTypesChanges);
     renderReleasesList({
       resultsContainer,
       matchingReleases,
