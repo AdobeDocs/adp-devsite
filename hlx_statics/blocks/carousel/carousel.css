@@ -209,7 +209,7 @@ main div.carousel-wrapper div.carousel.pull-quote .slider-wrapper {
   width: 100%;
 }
 
-main div.carousel-wrapper div.carousel.pull-quote .slide-arrow {
+main div.carousel-wrapper div.carousel.hidescrollbutton .slide-arrow {
   display: none;
 }
 
