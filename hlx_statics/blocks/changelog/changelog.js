@@ -325,6 +325,9 @@ export default async function decorate(block) {
     if (showModuleFilter) filterState.modules = parseFilterUrlParam(params.get('module'), moduleOptions.map((o) => o.value));
     if (showTypeFilter && params.get('type')) {
       filterState.types = parseFilterUrlParam(params.get('type'), availableTypes.map((t) => t.key));
+      if (filterState.types.size === availableTypes.length) {
+        filterState.types.clear();
+      }
     }
   }
 
@@ -340,7 +343,7 @@ export default async function decorate(block) {
     syncParam('module', showModuleFilter, filterState.modules, moduleOptions.length);
     syncParam('year', showYearFilter, filterState.years, yearOptions.length);
     syncParam('month', showMonthFilter, filterState.months, getMonthOptions().length);
-    if (showTypeFilter && filterState.types.size > 0) {
+    if (showTypeFilter && filterState.types.size > 0 && filterState.types.size < availableTypes.length) {
       params.set('type', Array.from(filterState.types).join(','));
     } else {
       params.delete('type');
@@ -365,7 +368,7 @@ export default async function decorate(block) {
 
   function getFilteredData() {
     const isAllModules = !showModuleFilter || moduleOptions.length === 0 || filterState.modules.size === 0 || filterState.modules.size === moduleOptions.length;
-    const isAllTypes = !showTypeFilter || filterState.types.size === 0;
+    const isAllTypes = !showTypeFilter || filterState.types.size === 0 || filterState.types.size === availableTypes.length;
 
     let totalMatchingChanges = 0;
     let totalAllTypesChanges = 0;

@@ -208,6 +208,9 @@ export function createFilterCard({
             filterState.types.delete(typeDef.key);
           } else {
             filterState.types.add(typeDef.key);
+            if (filterState.types.size === availableTypes.length) {
+              filterState.types.clear();
+            }
           }
           onFilterChange();
         });
@@ -215,7 +218,7 @@ export function createFilterCard({
       });
     }
 
-    const isAllSelected = filterState.types.size === 0;
+    const isAllSelected = filterState.types.size === 0 || filterState.types.size === availableTypes.length;
     const allPill = typePillsContainer.querySelector('.changelog-pill-all');
     if (allPill) {
       allPill.setAttribute('aria-pressed', isAllSelected ? 'true' : 'false');
@@ -241,7 +244,7 @@ export function createFilterCard({
     const isAllYears = !showYearFilter || yearOptions.length === 0 || filterState.years.size === 0 || filterState.years.size === yearOptions.length;
     const currentMonthOptions = getMonthOptions();
     const isAllMonths = !showMonthFilter || currentMonthOptions.length === 0 || filterState.months.size === 0 || filterState.months.size === currentMonthOptions.length;
-    const isAllTypes = !showTypeFilter || filterState.types.size === 0;
+    const isAllTypes = !showTypeFilter || filterState.types.size === 0 || filterState.types.size === availableTypes.length;
 
     const isFiltered = !isAllModules || !isAllYears || !isAllMonths || !isAllTypes;
 
