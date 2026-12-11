@@ -8,22 +8,22 @@ const path = '/dev-docs-reference/blocks/resources/';
 const resources = [
   {
     name: 'Quick start guide',
-    href: `${path}getting-started/`,
+    href: '/dev-docs-reference/getting-started/',
     external: false,
   },
   {
     name: 'Endpoint guides',
-    href: `https://developer.adobe.com${path}endpoints/`,
+    href: 'https://developer.adobe.com/commerce/webapi/rest/tutorials/',
     external: false,
   },
   {
     name: 'API reference',
-    href: '/dev-docs-reference/blocks/redoclyapiblock/redocly-api-block-default?aio_external',
+    href: 'blocks/resources/blocks/redoclyapiblock/redocly-api-block-default.md?aio_external',
     external: true,
   },
   {
     name: 'GitHub repository',
-    href: 'https://github.com/example/repo',
+    href: 'https://github.com/AdobeDocs/dev-docs-reference',
     external: true,
   },
 ];
