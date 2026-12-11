@@ -50,7 +50,7 @@ main div.image-text-wrapper div.wrapper-division>div {
   align-items: center;
 }
 
-main div.image-text-wrapper div.wrapper-division>div > div:last-child {
+main div.image-text-wrapper div.wrapper-division>div>div:last-child {
   width: 75%;
   text-align: center;
 }
@@ -102,10 +102,6 @@ main div.image-text-wrapper>div.image-text.narrow img {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    width: 100%;
-  }
-
-  main div.image-text-wrapper>.image-text.start:not(.center)>div>div:last-child {
     width: 100%;
   }
 
