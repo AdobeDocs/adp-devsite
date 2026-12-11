@@ -41,20 +41,46 @@ export default async function decorate(block) {
   //add a count to keep track of which slide is showing
   let count = 1;
 
-  // load video links and raw video URLs from each slide
-  block.querySelectorAll(':scope > div:not([class]) > div:not([class])').forEach((innerDiv) => {
+  // One slide per row; two-cell rows (quote variant) keep quote/logo in cell 1 and attribution in cell 2
+  block.querySelectorAll(":scope > div:not([class])").forEach((row) => {
+    const cells = [...row.querySelectorAll(":scope > div:not([class])")];
+    if (!cells.length) {
+      row.remove();
+      return;
+    }
+
+    const [innerDiv, attributionCell] = cells;
+    innerDiv.querySelectorAll("blockquote").forEach((bq) => bq.replaceWith(...bq.childNodes));
+    innerDiv.querySelectorAll(":scope > picture").forEach((pic) => {
+      const p = createTag("p");
+      pic.replaceWith(p);
+      p.append(pic);
+    });
+
+    if (attributionCell?.textContent.trim()) {
+      const paras = [...attributionCell.querySelectorAll(":scope > p")];
+      if (!paras.length) {
+        const p = createTag("p");
+        p.append(...attributionCell.childNodes);
+        paras.push(p);
+      }
+      paras.forEach((p) => {
+        if (!p.textContent.trim()) return;
+        p.classList.add("quote-attribution");
+        innerDiv.append(p);
+      });
+    }
+
     const videoSource = parseVideoSource(innerDiv);
     if (videoSource) {
       loadVideoFromSource(innerDiv, videoSource);
     }
-  });
 
-  block.querySelectorAll(':scope > div:not([class]) > div:not([class])').forEach((innerDiv, index) => {
-    // one outer div for each slide - add class to inner div and remove outerDiv
+    const slideId = `carouselTab-${count - 1}`;
     innerDiv.classList.add("carousel-container");
-    innerDiv.parentElement.replaceWith(carousel_block_child);    
-    innerDiv.setAttribute("id", `carouselTab-${index}`);
-    
+    innerDiv.setAttribute("id", slideId);
+    row.remove();
+
     //add circle for every slide
     const div_slide_circle = block.querySelector(".carousel-circle-div");
     const circle_button = createTag("button", { class: "carousel-circle" });
@@ -68,10 +94,10 @@ export default async function decorate(block) {
     carousel_li.append(innerDiv);
 
     //add everything but image to the text div
-    const flex_div = createTag("div", { id: "text-flex-div-" + `carouselTab-${index}`});
+    const flex_div = createTag("div", { id: "text-flex-div-" + slideId });
     flex_div.classList.add("text-container");
     innerDiv.append(flex_div);
-    
+
     innerDiv.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((h) => {
       h.classList.add(
         "spectrum-Heading",
@@ -81,7 +107,7 @@ export default async function decorate(block) {
       flex_div.append(h);  
     });
 
-    const button_div = createTag("div", { id: "button-div-" + `carouselTab-${index}`});
+    const button_div = createTag("div", { id: "button-div-" + slideId });
     flex_div.append(button_div);
   });
 
@@ -135,8 +161,9 @@ export default async function decorate(block) {
       const button_div = slideId
         ? block.querySelector(`#button-div-${slideId}`)
         : null;
-      const isButtonParagraph = p.classList.contains('button-container')
-        || (p.matches(':scope > a, :scope > strong > a') && !p.querySelector('span'));
+      const isAttribution = p.classList.contains('quote-attribution');
+      const isButtonParagraph = !isAttribution && (p.classList.contains('button-container')
+        || (p.matches(':scope > a, :scope > strong > a') && !p.querySelector('span')));
       if (isButtonParagraph) {
         if (!button_div) return;
         button_div.classList.add('carousel-button-container');
@@ -163,7 +190,7 @@ export default async function decorate(block) {
           : null;
         if (!flex_div || !button_div) return;
         //changing class list of p tags for icons
-        if (p.querySelector("span")) {
+        if (!isAttribution && p.querySelector("span")) {
           // Add a class to the <p> tag
           p.classList.add("icon-container");
           const icon_link = p.querySelector("a");
@@ -298,7 +325,9 @@ export default async function decorate(block) {
 
   //change color of circle button when clicked
   const buttons = block.querySelectorAll(".carousel-circle");
-  buttons[0].classList.add("carousel-circle-selected"); //when reloading first slide should be selected
+  if (buttons.length) {
+    buttons[0].classList.add("carousel-circle-selected"); //when reloading first slide should be selected
+  }
 
   buttons.forEach((button, i) => {
     button.addEventListener("click", () => {
