@@ -50,13 +50,29 @@ main div.image-text-wrapper div.wrapper-division>div {
   align-items: center;
 }
 
-main div.image-text-wrapper div.wrapper-division>div > div:last-child {
+main div.image-text-wrapper div.wrapper-division>div>div:last-child {
   width: 75%;
   text-align: center;
 }
 
 main div.image-text-wrapper div.image-text.wide div.button-container a {
   font-size: 16px;
+}
+
+main div.image-text-wrapper>.image-text.start:not(.center)>div>div:last-child,
+main div.image-text-wrapper>.image-text.start div.wrapper-division>div>div:last-child {
+  align-items: flex-start;
+  text-align: start;
+}
+
+main div.image-text-wrapper>div.image-text.narrow {
+  max-width: 1000px;
+  margin: auto;
+}
+
+main div.image-text-wrapper>div.image-text.narrow img {
+  width: 400px;
+  height: 200px;
 }
 
 @media screen and (min-width: 320px) and (max-width: 767px) {
@@ -87,6 +103,11 @@ main div.image-text-wrapper div.image-text.wide div.button-container a {
     justify-content: center;
     align-items: center;
     width: 100%;
+  }
+
+  main div.image-text-wrapper>.image-text.start:not(.center)>div>div:last-child {
+    align-items: center;
+    text-align: center;
   }
 
 }
