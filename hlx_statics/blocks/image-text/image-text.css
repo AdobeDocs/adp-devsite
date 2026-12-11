@@ -70,6 +70,11 @@ main div.image-text-wrapper>div.image-text.narrow {
   margin: auto;
 }
 
+main div.image-text-wrapper>div.image-text.narrow img {
+  width: 400px;
+  height: 200px;
+}
+
 @media screen and (min-width: 320px) and (max-width: 767px) {
   main div.image-text-wrapper img {
     width: 350px;
