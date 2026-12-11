@@ -105,4 +105,9 @@ main div.image-text-wrapper>div.image-text.narrow img {
     width: 100%;
   }
 
+  main div.image-text-wrapper>.image-text.start:not(.center)>div>div:last-child {
+    align-items: center;
+    text-align: center;
+  }
+
 }
