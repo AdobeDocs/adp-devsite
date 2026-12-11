@@ -7,6 +7,31 @@ import {
   getVideoTitle,
   parseVideoSource,
 } from "../../scripts/video.js";
+
+/**
+ * Moves non-empty attribution content from the second cell of a slide row into
+ * the slide container as `.quote-attribution` paragraph(s).
+ * @param {Element} slideCell The primary slide content cell
+ * @param {Element} attributionCell The optional second cell containing attribution
+ */
+function appendAttributionFromCell(slideCell, attributionCell) {
+  if (!attributionCell || !attributionCell.textContent.trim()) return;
+
+  const paragraphs = [...attributionCell.querySelectorAll(":scope > p")];
+  if (paragraphs.length > 0) {
+    paragraphs.forEach((p) => {
+      if (!p.textContent.trim()) return;
+      p.classList.add("quote-attribution");
+      slideCell.append(p);
+    });
+    return;
+  }
+
+  const p = createTag("p", { class: "quote-attribution" });
+  p.append(...attributionCell.childNodes);
+  slideCell.append(p);
+}
+
 /**
  * decorates the carousel
  * @param {Element} block The carousel block element
@@ -40,21 +65,40 @@ export default async function decorate(block) {
 
   //add a count to keep track of which slide is showing
   let count = 1;
+  let slideIndex = 0;
 
-  // load video links and raw video URLs from each slide
-  block.querySelectorAll(':scope > div:not([class]) > div:not([class])').forEach((innerDiv) => {
+  // One slide per row; multi-cell rows (e.g. pull-quote) keep quote/logo in cell 1 and attribution in cell 2
+  block.querySelectorAll(":scope > div:not([class])").forEach((row) => {
+    const cells = [...row.querySelectorAll(":scope > div:not([class])")];
+    if (!cells.length) {
+      row.remove();
+      return;
+    }
+
+    const innerDiv = cells[0];
+    innerDiv.querySelectorAll("blockquote").forEach((blockquote) => {
+      blockquote.replaceWith(...blockquote.childNodes);
+    });
+    innerDiv.querySelectorAll(":scope > picture").forEach((picture) => {
+      const p = createTag("p");
+      picture.replaceWith(p);
+      p.append(picture);
+    });
+
+    if (cells.length > 1) {
+      appendAttributionFromCell(innerDiv, cells[1]);
+    }
+
     const videoSource = parseVideoSource(innerDiv);
     if (videoSource) {
       loadVideoFromSource(innerDiv, videoSource);
     }
-  });
 
-  block.querySelectorAll(':scope > div:not([class]) > div:not([class])').forEach((innerDiv, index) => {
-    // one outer div for each slide - add class to inner div and remove outerDiv
     innerDiv.classList.add("carousel-container");
-    innerDiv.parentElement.replaceWith(carousel_block_child);    
-    innerDiv.setAttribute("id", `carouselTab-${index}`);
-    
+    innerDiv.setAttribute("id", `carouselTab-${slideIndex}`);
+    row.remove();
+    slideIndex += 1;
+
     //add circle for every slide
     const div_slide_circle = block.querySelector(".carousel-circle-div");
     const circle_button = createTag("button", { class: "carousel-circle" });
@@ -68,20 +112,20 @@ export default async function decorate(block) {
     carousel_li.append(innerDiv);
 
     //add everything but image to the text div
-    const flex_div = createTag("div", { id: "text-flex-div-" + `carouselTab-${index}`});
+    const flex_div = createTag("div", { id: "text-flex-div-" + innerDiv.id });
     flex_div.classList.add("text-container");
     innerDiv.append(flex_div);
-    
+
     innerDiv.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((h) => {
       h.classList.add(
         "spectrum-Heading",
         "spectrum-Heading--sizeL",
         "carousel-heading"
       );
-      flex_div.append(h);  
+      flex_div.append(h);
     });
 
-    const button_div = createTag("div", { id: "button-div-" + `carouselTab-${index}`});
+    const button_div = createTag("div", { id: "button-div-" + innerDiv.id });
     flex_div.append(button_div);
   });
 
@@ -135,8 +179,9 @@ export default async function decorate(block) {
       const button_div = slideId
         ? block.querySelector(`#button-div-${slideId}`)
         : null;
-      const isButtonParagraph = p.classList.contains('button-container')
-        || (p.matches(':scope > a, :scope > strong > a') && !p.querySelector('span'));
+      const isAttribution = p.classList.contains('quote-attribution');
+      const isButtonParagraph = !isAttribution && (p.classList.contains('button-container')
+        || (p.matches(':scope > a, :scope > strong > a') && !p.querySelector('span')));
       if (isButtonParagraph) {
         if (!button_div) return;
         button_div.classList.add('carousel-button-container');
@@ -163,7 +208,7 @@ export default async function decorate(block) {
           : null;
         if (!flex_div || !button_div) return;
         //changing class list of p tags for icons
-        if (p.querySelector("span")) {
+        if (!isAttribution && p.querySelector("span")) {
           // Add a class to the <p> tag
           p.classList.add("icon-container");
           const icon_link = p.querySelector("a");
@@ -298,7 +343,9 @@ export default async function decorate(block) {
 
   //change color of circle button when clicked
   const buttons = block.querySelectorAll(".carousel-circle");
-  buttons[0].classList.add("carousel-circle-selected"); //when reloading first slide should be selected
+  if (buttons.length) {
+    buttons[0].classList.add("carousel-circle-selected"); //when reloading first slide should be selected
+  }
 
   buttons.forEach((button, i) => {
     button.addEventListener("click", () => {

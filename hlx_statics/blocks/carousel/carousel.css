@@ -202,3 +202,105 @@ main div.carousel-wrapper div.carousel .carousel-circle {
 main div.carousel-wrapper div.carousel .carousel-circle-selected {
   background-color: #007aff !important;
 }
+
+/* no-scroll option (supported on both default and pull-quote variants) */
+main div.carousel-wrapper div.carousel.no-scroll .slide-arrow {
+  display: none;
+}
+
+main div.carousel-wrapper div.carousel.no-scroll .block-container,
+main div.carousel-wrapper div.carousel.no-scroll .slider-wrapper {
+  width: 100%;
+}
+
+/* pull-quote variant */
+main div.carousel-wrapper div.carousel.pull-quote .block-container,
+main div.carousel-wrapper div.carousel.pull-quote .slider-wrapper {
+  width: 100%;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote .carousel-container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px;
+  align-items: flex-start;
+  gap: 48px;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote .media-container {
+  flex: 0 0 auto;
+  max-width: 140px;
+  min-height: auto;
+  padding: 4px 0 0;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote p.image-container {
+  margin: 0;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote p.image-container picture {
+  position: static;
+  width: auto;
+  height: auto;
+  padding-bottom: 0;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote picture img {
+  width: auto;
+  max-width: 140px;
+  max-height: 80px;
+  object-fit: contain;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote .text-container {
+  flex: 1 1 0;
+  max-width: 720px;
+  min-height: auto;
+  padding: 0;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote .carousel-heading,
+main div.carousel-wrapper div.carousel.pull-quote .text-container > p:not(.quote-attribution):not(.icon-container) {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: rgb(44, 44, 44);
+  margin: 0 !important;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote .text-container > p:not(.quote-attribution):not(.icon-container) + p:not(.quote-attribution):not(.icon-container) {
+  margin-top: 12px !important;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote .text-container > .quote-attribution {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: rgb(75, 75, 75);
+  text-align: left;
+  margin: 24px 0 0;
+}
+
+main div.carousel-wrapper div.carousel.pull-quote .media-container + .text-container > .quote-attribution {
+  text-align: right;
+}
+
+@media screen and (max-width: 700px) {
+  main div.carousel-wrapper div.carousel.pull-quote div.carousel-container {
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 24px 16px;
+  }
+
+  main div.carousel-wrapper div.carousel.pull-quote div.media-container {
+    width: auto !important;
+    padding: 0;
+  }
+
+  main div.carousel-wrapper div.carousel.pull-quote div.text-container {
+    max-width: 100%;
+    padding: 0;
+    text-align: left;
+  }
+}
