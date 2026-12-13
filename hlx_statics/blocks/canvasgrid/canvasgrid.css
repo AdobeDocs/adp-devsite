@@ -1,0 +1,21 @@
+main .canvasgrid.canvas-composed {
+  --canvasgrid-columns: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--canvasgrid-columns), minmax(0, 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+main .canvasgrid.canvasgrid-columns-2 {
+  --canvasgrid-columns: 2;
+}
+
+main .canvasgrid.canvasgrid-columns-4 {
+  --canvasgrid-columns: 4;
+}
+
+@container (max-width: 600px) {
+  main .canvasgrid.canvas-composed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
