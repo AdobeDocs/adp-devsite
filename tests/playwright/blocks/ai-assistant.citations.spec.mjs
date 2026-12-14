@@ -198,9 +198,11 @@ test('jumping to latest resumes auto-scroll without interrupting the stream', as
   // paused until the user gets within 10px or activates the button.
   await transcript.evaluate((el) => { el.scrollTop = el.scrollHeight - el.clientHeight - 50; });
   await expect(jump).toBeHidden();
+  const readingPosition = await transcript.evaluate((el) => el.scrollTop);
   send(content(`\n\n${'Still reading. '.repeat(200)}`));
   await expect(answer).toContainText('Still reading.');
   await expect(jump).toBeVisible();
+  expect(await transcript.evaluate((el) => el.scrollTop)).toBeCloseTo(readingPosition, 0);
 
   await jump.click();
   await expect(jump).toBeHidden();
