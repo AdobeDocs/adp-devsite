@@ -469,7 +469,7 @@ export default async function decorate(block) {
     });
   }
 
-  const sideNav = document.querySelector(".side-nav>nav>div");
+  const sideNav = block.querySelector("nav>div");
   sideNav.addEventListener('scroll', () => {
     sessionStorage.setItem('sidenavScrollPos', sideNav.scrollTop);
   });
