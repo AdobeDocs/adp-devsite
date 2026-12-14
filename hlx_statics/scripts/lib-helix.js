@@ -161,7 +161,7 @@ export async function fetchSideNavHtml() {
  */
 export async function loadNavFragment(navOverride) {
   const navPaths = getFranklinSubfolders(window.location.origin, 'nav');
-  
+  if (suffix !== 'nav') navPaths.pop();
   let fragment = navOverride ? await loadFragment(navOverride) : null;
   for (let i = 0; i < navPaths.length && fragment == null; i += 1) {
     // eslint-disable-next-line no-await-in-loop
