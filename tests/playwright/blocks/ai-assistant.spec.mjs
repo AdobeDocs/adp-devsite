@@ -29,6 +29,7 @@ const testConversation = {
 async function openAssistant(page, {
   conversation = testConversation,
   markdown = null,
+  pagePath = path,
 } = {}) {
   // Legacy view tests must not fall through to assistant endpoints either.
   await page.route('**/*', async (route) => {
@@ -79,10 +80,15 @@ async function openAssistant(page, {
     }
   }, conversation);
 
-  await openDevDocsReferencePage(page, {
-    path,
-    heading: 'Announcement Block',
-  });
+  if (pagePath === path) {
+    await openDevDocsReferencePage(page, {
+      path,
+      heading: 'Announcement Block',
+    });
+  } else {
+    const response = await page.goto(pagePath, { waitUntil: 'domcontentloaded' });
+    expect(response.ok()).toBeTruthy();
+  }
 
   const launcher = page.locator('#ai-assistant-chat-button');
   await expect(launcher).toBeVisible();
@@ -113,6 +119,127 @@ async function waitForAssistantImages(page) {
     );
   });
 }
+
+test.describe('Jump to latest', () => {
+  const longConversation = {
+    messages: Array.from({ length: 30 }, (_, index) => ({
+      id: `scroll-message-${index}`,
+      content: `Message ${index}: ${'Conversation content. '.repeat(8)}`,
+      source: index % 2 ? 'ai' : 'user',
+    })),
+    suggestedQuestions: testConversation.suggestedQuestions,
+    sessionId: null,
+  };
+
+  test('tracks position and layout in compact and expanded views', async ({ page }) => {
+    await openAssistant(page, { conversation: longConversation });
+    const content = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.locator('.chat-jump-to-latest');
+    await expect(jump).toBeHidden();
+    await expect(jump).toHaveAttribute('aria-label', 'Jump to latest');
+    await expect(jump).toHaveAttribute('daa-ll', 'DevsiteAI Assistant:Jump to latest');
+    await expect(jump).not.toHaveAttribute('title');
+
+    const checkPositionAndFocus = async () => {
+      await content.evaluate((el) => { el.scrollTop = el.scrollHeight - el.clientHeight - 110; });
+      await expect(jump).toBeVisible();
+      await content.evaluate((el) => { el.scrollTop = el.scrollHeight - el.clientHeight - 90; });
+      await expect(jump).toBeHidden();
+      await content.evaluate((el) => { el.scrollTop = 0; });
+      await expect(jump).toBeVisible();
+      await jump.focus();
+      // The jump stays immediate even if the page enables smooth scrolling.
+      await content.evaluate((el) => { el.style.scrollBehavior = 'smooth'; });
+      await page.keyboard.press('Enter');
+      expect(await content.evaluate((el) => (
+        el.scrollHeight - el.clientHeight - el.scrollTop
+      ))).toBeLessThan(2);
+      await content.evaluate((el) => { el.style.scrollBehavior = ''; });
+      await expect(jump).toBeHidden();
+      await expect(content).toBeFocused();
+
+      // Hiding the focused button by scrolling also keeps focus in the chat.
+      await content.evaluate((el) => { el.scrollTop = 0; });
+      await expect(jump).toBeVisible();
+      await jump.focus();
+      await content.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      await expect(jump).toBeHidden();
+      await expect(content).toBeFocused();
+
+      // Do not move focus when it was already on another control.
+      await content.evaluate((el) => { el.scrollTop = 0; });
+      await expect(jump).toBeVisible();
+      const textarea = page.getByRole('textbox', { name: 'Enter a question for the AI Assistant' });
+      await textarea.focus();
+      await content.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      await expect(jump).toBeHidden();
+      await expect(textarea).toBeFocused();
+    };
+    await checkPositionAndFocus();
+    await page.locator(viewToggle).click();
+    await checkPositionAndFocus();
+
+    // Reflow while the user is away from the bottom must update visibility,
+    // even when the browser does not fire a scroll event.
+    await content.evaluate((el) => { el.scrollTop = el.scrollHeight - el.clientHeight - 90; });
+    await content.evaluate((el) => {
+      el.lastElementChild.style.paddingBottom = '300px';
+    });
+    await expect(jump).toBeVisible();
+    await content.evaluate((el) => { el.scrollTop = 0; });
+    await page.locator(viewToggle).click();
+    await expect(jump).toBeVisible();
+    await page.getByRole('button', { name: 'Close AI Assistant' }).click();
+    await page.getByRole('button', { name: 'Open AI Assistant' }).click();
+    await expect(jump).toBeVisible();
+    await jump.click();
+    await expect(jump).toBeHidden();
+  });
+
+  test('keeps the centered control reachable on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAssistant(page, { conversation: longConversation });
+    const content = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.locator('.chat-jump-to-latest');
+    await content.evaluate((el) => { el.scrollTop = 0; });
+    await expect(jump).toBeVisible();
+    // The compact window scales in on open; measure after it settles.
+    await expect.poll(async () => (await jump.boundingBox()).width).toBeGreaterThanOrEqual(39.9);
+    const contentBox = await content.boundingBox();
+    const buttonBox = await jump.boundingBox();
+    expect(buttonBox.width).toBeGreaterThanOrEqual(39.9);
+    expect(buttonBox.height).toBeGreaterThanOrEqual(39.9);
+    expect(buttonBox.x + buttonBox.width / 2).toBeCloseTo(contentBox.x + contentBox.width / 2, 0);
+    expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(contentBox.y + contentBox.height);
+    await jump.click();
+    await expect(jump).toBeHidden();
+  });
+
+  test('works on a DevBiz page', async ({ page }) => {
+    await openAssistant(page, { conversation: longConversation, pagePath: '/' });
+    await expect(page.locator('meta[name="githubblobpath"]')).toHaveCount(0);
+    const content = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.locator('.chat-jump-to-latest');
+    await content.evaluate((el) => { el.scrollTop = 0; });
+    await expect(jump).toBeVisible();
+    await jump.click();
+    await expect(jump).toBeHidden();
+    await expect.poll(() => content.evaluate((el) => (
+      el.scrollHeight - el.clientHeight - el.scrollTop
+    ))).toBeLessThan(2);
+  });
+
+  test('hides the button for a short or cleared conversation', async ({ page }) => {
+    await openAssistant(page, { conversation: longConversation });
+    const content = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.locator('.chat-jump-to-latest');
+    await content.evaluate((el) => { el.scrollTop = 0; });
+    await expect(jump).toBeVisible();
+    await page.getByRole('button', { name: 'Clear AI Assistant' }).click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    await expect(jump).toBeHidden();
+  });
+});
 
 test.describe('AI Assistant dialog and compact view', () => {
   test(

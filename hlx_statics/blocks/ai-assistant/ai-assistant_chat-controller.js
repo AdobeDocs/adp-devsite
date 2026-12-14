@@ -45,6 +45,22 @@ const backgroundInertStates = new Map();
  */
 let chatScrollAnchor = { bubble: null, ratio: 0 };
 
+/** Updates the navigation control without changing the streaming auto-scroll state. */
+export const updateJumpToLatestVisibility = () => {
+  const container = ELEMENTS.CHAT_WINDOW_CONTENT;
+  const button = /** @type {HTMLButtonElement | null} */ (ELEMENTS.CHAT_JUMP_TO_LATEST);
+  if (!container || !button) return;
+
+  const distanceFromBottom = container.scrollHeight - container.clientHeight - container.scrollTop;
+  const shouldShow = container.clientHeight > 0 && distanceFromBottom > 100;
+  if (button.hidden === !shouldShow) return;
+
+  if (!shouldShow && document.activeElement === button) {
+    container.focus({ preventScroll: true });
+  }
+  button.hidden = !shouldShow;
+};
+
 /**
  * Records the current scroll anchor. Uses offsetTop (relative to the
  * positioned content container) because, unlike bounding rects, it ignores the
@@ -84,6 +100,7 @@ const restoreChatScrollAnchor = () => {
   // isn't read as the user scrolling up.
   lastScrollTop = container.scrollTop;
   userScrolledUp = anchored;
+  updateJumpToLatestVisibility();
 };
 
 /**
@@ -253,6 +270,7 @@ export const onUserScroll = (event) => {
   } else if (!userScrolledUp && scrolledUp && distanceFromBottom > 100) {
     userScrolledUp = true;
   }
+  updateJumpToLatestVisibility();
 };
 
 /**
@@ -269,6 +287,16 @@ const scrollToBottom = ({ force = false } = {}) => {
     ELEMENTS.CHAT_WINDOW_CONTENT.scrollTop =
       ELEMENTS.CHAT_WINDOW_CONTENT.scrollHeight;
   }
+};
+
+/** Jumps to the end of the conversation and resumes following the response. */
+export const jumpToLatest = () => {
+  const container = ELEMENTS.CHAT_WINDOW_CONTENT;
+  if (!container) return;
+  userScrolledUp = false;
+  container.scrollTo({ top: container.scrollHeight, behavior: 'instant' });
+  lastScrollTop = container.scrollTop;
+  updateJumpToLatestVisibility();
 };
 
 /**

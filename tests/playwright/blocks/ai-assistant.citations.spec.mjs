@@ -176,6 +176,42 @@ const test = base.extend({
   },
 });
 
+test('jumping to latest resumes auto-scroll without interrupting the stream', async ({ page, assistant }) => {
+  const { send, finish, answer } = assistant;
+  const transcript = page.getByRole('region', { name: 'Chat messages' });
+  const jump = page.locator('.chat-jump-to-latest');
+  const firstPart = Array.from({ length: 60 }, (_, i) => `Response paragraph ${i}.`).join('\n\n');
+  send(content(firstPart));
+  await expect(answer).toContainText('Response paragraph 59.');
+  await expect.poll(() => transcript.evaluate((el) => (
+    el.scrollHeight - el.clientHeight - el.scrollTop
+  ))).toBeLessThan(2);
+
+  await transcript.evaluate((el) => { el.scrollTop = 0; });
+  await expect(jump).toBeVisible();
+  send(content('\n\nStill streaming while reading history.'));
+  await expect(answer).toContainText('Still streaming while reading history.');
+  expect(await transcript.evaluate((el) => el.scrollTop)).toBeLessThan(2);
+  await expect(page.getByRole('button', { name: 'Stop response' })).toBeVisible();
+
+  // The button hides within 100px, but the existing auto-scroll state stays
+  // paused until the user gets within 10px or activates the button.
+  await transcript.evaluate((el) => { el.scrollTop = el.scrollHeight - el.clientHeight - 50; });
+  await expect(jump).toBeHidden();
+  send(content(`\n\n${'Still reading. '.repeat(200)}`));
+  await expect(answer).toContainText('Still reading.');
+  await expect(jump).toBeVisible();
+
+  await jump.click();
+  await expect(jump).toBeHidden();
+  send(content(`\n\n${'More response content. '.repeat(200)}`));
+  await expect(answer).toContainText('More response content.');
+  await expect.poll(() => transcript.evaluate((el) => (
+    el.scrollHeight - el.clientHeight - el.scrollTop
+  ))).toBeLessThan(2);
+  await finish();
+});
+
 async function sourceUrls(answer) {
   return answer.locator(sourceLinks).evaluateAll((links) => links.map((link) => link.getAttribute('href')));
 }

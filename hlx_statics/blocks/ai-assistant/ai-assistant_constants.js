@@ -34,6 +34,7 @@ export const ELEMENTS = {
   CHAT_TEXTAREA: null,
   CHAT_WINDOW: null,
   CHAT_WINDOW_CONTENT: null,
+  CHAT_JUMP_TO_LATEST: null,
   CHAT_SUGGESTED_QUESTIONS: null,
   CHAT_ANNOUNCER: null,
   CHAT_STATUS: null,

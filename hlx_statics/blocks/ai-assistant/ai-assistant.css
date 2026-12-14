@@ -327,9 +327,54 @@
 /*
  * MARK: Chat Window Content
  */
+.ai-assistant-panel .chat-window .chat-window-content-wrapper {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.ai-assistant-panel .chat-window .chat-jump-to-latest {
+    position: absolute;
+    z-index: 1;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #767676;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
+    cursor: pointer;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:hover {
+        background: #f0f0f0;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #1473e6;
+        outline-offset: 2px;
+    }
+
+    img {
+        width: 20px;
+        height: 20px;
+    }
+}
+
 .ai-assistant-panel .chat-window .chat-window-content {
     position: relative;
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 24px;
     display: flex;
