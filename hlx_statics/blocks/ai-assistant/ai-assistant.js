@@ -10,7 +10,7 @@ import {
   restoreChatHistory,
   toggleChatWindow,
   toggleChatWindowView,
-  updateJumpToLatestVisibility,
+  updateChatScrollControls,
 } from "./ai-assistant_chat-controller.js";
 import {
   createClearDialog,
@@ -121,7 +121,15 @@ export default async function decorate(block) {
     tabindex: '-1',
   });
   ELEMENTS.CHAT_WINDOW_CONTENT = content;
-  content.appendChild(createSuggestedQuestionsSection());
+  // Keep the focus target after the transcript controls and outside the rewritten replies.
+  const transcriptEnd = createTag('div', {
+    class: 'chat-transcript-end',
+    role: 'group',
+    'aria-label': 'End of chat messages',
+    tabindex: '-1',
+  });
+  ELEMENTS.CHAT_TRANSCRIPT_END = transcriptEnd;
+  content.append(createSuggestedQuestionsSection(), transcriptEnd);
   const jumpButton = /** @type {HTMLButtonElement} */ (createTag('button', {
     class: 'chat-jump-to-latest',
     type: 'button',
@@ -141,7 +149,7 @@ export default async function decorate(block) {
 
   // Scroll events alone do not cover reflow, restored messages, or streaming
   // content growing while the user is reading an earlier message.
-  const resizeObserver = new ResizeObserver(updateJumpToLatestVisibility);
+  const resizeObserver = new ResizeObserver(updateChatScrollControls);
   resizeObserver.observe(content, { box: 'border-box' });
   let observedChildren = new Set();
   const observeContentChildren = () => {
@@ -153,7 +161,7 @@ export default async function decorate(block) {
       if (!observedChildren.has(child)) resizeObserver.observe(child, { box: 'border-box' });
     });
     observedChildren = children;
-    updateJumpToLatestVisibility();
+    updateChatScrollControls();
   };
   new MutationObserver(observeContentChildren).observe(content, { childList: true });
   observeContentChildren();

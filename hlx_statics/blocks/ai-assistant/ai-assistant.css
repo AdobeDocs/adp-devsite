@@ -376,10 +376,24 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    overflow-anchor: none;
     padding: 24px;
     display: flex;
     flex-direction: column;
+
+    &:focus-visible,
+    &:has(> .chat-transcript-end:focus-visible) {
+        outline: 2px solid #1473e6;
+        outline-offset: -2px;
+    }
+
+    .chat-transcript-end {
+        flex: none;
+        width: 1px;
+        height: 1px;
+        margin-top: -1px;
+        clip-path: inset(50%);
+        overflow-anchor: none;
+    }
 
     &::-webkit-scrollbar {
         width: 6px;
@@ -987,11 +1001,15 @@
         }
     }
 
-    /* Streaming cursor animation */
-    &.streaming .chat-bubble-content::after {
-        content: "▋";
-        margin-left: 2px;
-        animation: blink 1s step-end infinite;
+    &.streaming {
+        /* Don't let the rewritten reply pull a paused reader down with each chunk. */
+        overflow-anchor: none;
+
+        .chat-bubble-content::after {
+            content: "▋";
+            margin-left: 2px;
+            animation: blink 1s step-end infinite;
+        }
     }
 }
 

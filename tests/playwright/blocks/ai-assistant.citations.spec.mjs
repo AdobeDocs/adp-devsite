@@ -214,6 +214,54 @@ test('jumping to latest resumes auto-scroll without interrupting the stream', as
   await finish();
 });
 
+test.describe('Keyboard navigation during a first response', () => {
+  // The initial greeting has no actions. The streaming reply starts without links.
+  test.use({ conversation: {
+    messages: [{ source: 'ai', content: 'Welcome.' }],
+    suggestedQuestions: [],
+    sessionId: null,
+  } });
+
+  test('keeps the transcript and latest response reachable by keyboard', async ({ page, assistant }) => {
+    const { send, finish, answer, input } = assistant;
+    const transcript = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.getByRole('button', { name: 'Jump to latest' });
+    const end = transcript.getByRole('group', { name: 'End of chat messages' });
+    const distanceFromBottom = () => transcript.evaluate((el) => (
+      el.scrollHeight - el.clientHeight - el.scrollTop
+    ));
+    send(content(Array.from({ length: 60 }, (_, i) => `Response paragraph ${i}.`).join('\n\n')));
+    await expect(answer).toContainText('Response paragraph 59.');
+    await expect.poll(distanceFromBottom).toBeLessThan(2);
+
+    await page.getByRole('button', { name: 'Close AI Assistant' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(transcript).toBeFocused();
+    // Let the browser finish the Page Up animation before testing a separate jump.
+    await transcript.evaluate((el) => {
+      el.addEventListener('scrollend', () => { el.dataset.pageUpComplete = 'true'; }, { once: true });
+    });
+    await page.keyboard.press('PageUp');
+    await expect(jump).toBeVisible();
+    await expect(transcript).toHaveAttribute('data-page-up-complete', 'true');
+    await page.keyboard.press('Tab');
+    await expect(jump).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(end).toBeFocused();
+    await expect.poll(distanceFromBottom).toBeLessThan(2);
+
+    send(content(`\n\n[Response link](${url('stream-link')})\n\n${'More response content. '.repeat(200)}`));
+    await expect(answer.getByRole('link', { name: 'Response link' })).toBeVisible();
+    await expect(end).toBeFocused();
+    await expect.poll(distanceFromBottom).toBeLessThan(2);
+    await finish({ type: 'answerComplete' });
+    await expect(end).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(input).toBeFocused();
+    await expect.poll(distanceFromBottom).toBeLessThan(2);
+  });
+});
+
 async function sourceUrls(answer) {
   return answer.locator(sourceLinks).evaluateAll((links) => links.map((link) => link.getAttribute('href')));
 }
