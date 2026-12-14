@@ -278,7 +278,7 @@ main.dev-docs:not(.no-layout):not(:has(.herosimple)):not(:has(.superhero)) .foot
   max-width: 1280px;
 }
 
-@media screen and (max-width: 767px) {
+@media screen and (max-width: 768px) {
   /* Ensures contributors is sticky */
   main:has(.contributors-container) {
     overflow: visible;
