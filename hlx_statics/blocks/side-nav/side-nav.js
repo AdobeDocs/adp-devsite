@@ -8,6 +8,7 @@ import {
   fetchSideNavHtml,
   fetchTopNavHtml,
   fetchTopButtonsNavHtml,
+  getMetadata,
   loadNavFragment,
   IS_DEV_DOCS
 } from "../../scripts/lib-helix.js";
@@ -29,7 +30,7 @@ function createNavSection(className, labelText) {
  */
 export default async function decorate(block) {
   const authoredUl = block.querySelector("ul");
-  const hasAuthoredSideNav = Boolean(authoredUl);
+  let hasDevBizSideNav = false;
 
   // Hide side nav during processing to avoid visible updates
   const sideNavContainer = block.closest(".side-nav-container") || document.querySelector(".side-nav-container");
@@ -50,13 +51,13 @@ export default async function decorate(block) {
   const mainMenuSection = createNavSection("side-nav-menu-section", "Global Navigation");
   navigationLinksContainer.append(mainMenuSection);
 
-  const navigationLinksUl = createTag("ul", {
+  let navigationLinksUl = createTag("ul", {
     class: "spectrum-SideNav spectrum-SideNav--multiLevel",
   });
   navigationLinksUl.setAttribute("aria-label", "Table of contents");
 
-  if (IS_DEV_DOCS || hasAuthoredSideNav) {
-    // Create subpages section for documentation template or authored DevBiz side-nav
+  if (IS_DEV_DOCS) {
+    // Create subpages section (only for documentation template) without visible heading text
     const subPagesSection = createTag("div", { class: "side-nav-subpages-section" });
     navigationLinksContainer.append(subPagesSection);
     subPagesSection.append(navigationLinksUl);
@@ -227,10 +228,26 @@ export default async function decorate(block) {
     if (sideNavHtml) {
       navigationLinksUl.innerHTML = sideNavHtml;
     }
-  } else if (hasAuthoredSideNav) {
-    navigationLinksUl.innerHTML = authoredUl.innerHTML;
-    processNestedNavigation(navigationLinksUl);
-    block.textContent = '';
+  } else {
+    const sideNavFragment = !authoredUl
+      ? await loadNavFragment(getMetadata("side-nav"), "side-nav")
+      : null;
+    const fragmentSubpagesUl = sideNavFragment?.querySelector(".side-nav-subpages-section > ul");
+    const sourceUl = authoredUl || fragmentSubpagesUl || sideNavFragment?.querySelector("ul");
+    if (sourceUl) {
+      hasDevBizSideNav = true;
+      const subPagesSection = createTag("div", { class: "side-nav-subpages-section" });
+      navigationLinksContainer.append(subPagesSection);
+      if (fragmentSubpagesUl) {
+        navigationLinksUl = fragmentSubpagesUl;
+      } else {
+        navigationLinksUl.innerHTML = sourceUl.innerHTML;
+        processNestedNavigation(navigationLinksUl);
+      }
+      subPagesSection.append(navigationLinksUl);
+      block.closest("main")?.classList.add("has-sidenav");
+      block.textContent = '';
+    }
   }
   block.append(navigationLinks);
 
@@ -418,7 +435,7 @@ export default async function decorate(block) {
   if (IS_DEV_DOCS) {
     assignLayerNumbers(navigationLinksUl);
     restoreOpenedState();
-  } else if (hasAuthoredSideNav) {
+  } else if (hasDevBizSideNav) {
     setCurrentPage(navigationLinksUl);
     navigationLinksUl.querySelectorAll('a[aria-current="page"]').forEach((a) => {
       a.closest('li')?.classList.add('is-selected');
@@ -452,7 +469,7 @@ export default async function decorate(block) {
     });
   }
 
-  const sideNav = document.querySelector(".side-nav>nav>div");
+  const sideNav = block.querySelector("nav>div");
   sideNav.addEventListener('scroll', () => {
     sessionStorage.setItem('sidenavScrollPos', sideNav.scrollTop);
   });

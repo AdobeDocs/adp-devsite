@@ -154,13 +154,15 @@ export async function fetchSideNavHtml() {
 }
 
 /**
- * Loads the nav fragment, walking up from the current folder to each ancestor
- * (falling back to franklin_assets/nav) until a fragment is found.
+ * Loads a navigation fragment, walking up from the current folder to each ancestor
+ * (falling back to franklin_assets/nav for nav) until a fragment is found.
  * @param {string} [navOverride] An explicit fragment path to try first (e.g. cfg.nav)
- * @returns {Promise<HTMLElement>} The resolved nav fragment
+ * @param {string} [suffix='nav'] Resource name to look up in each folder
+ * @returns {Promise<HTMLElement>} The resolved fragment
  */
-export async function loadNavFragment(navOverride) {
-  const navPaths = getFranklinSubfolders(window.location.origin, 'nav');
+export async function loadNavFragment(navOverride, suffix = 'nav') {
+  const navPaths = getFranklinSubfolders(window.location.origin, suffix);
+  if (suffix !== 'nav') navPaths.pop();
   let fragment = navOverride ? await loadFragment(navOverride) : null;
   for (let i = 0; i < navPaths.length && fragment == null; i += 1) {
     // eslint-disable-next-line no-await-in-loop
