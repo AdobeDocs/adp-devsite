@@ -358,6 +358,15 @@ export function syncSideNavState(sideNav = document.querySelector('.side-nav')) 
  * @param {*} main The grid container
  */
 export function buildSideNav(main) {
+  const existingSideNav = main.querySelector('.side-nav');
+  if (existingSideNav) {
+    existingSideNav.id = existingSideNav.id || 'side-nav';
+    main.classList.add('has-sidenav');
+    const mobileQuery = window.matchMedia('(max-width: 768px)');
+    mobileQuery.addEventListener('change', () => syncSideNavState(existingSideNav));
+    syncSideNavState(existingSideNav);
+    return;
+  }
   let sideNavDiv = createTag('div', { class: 'section side-nav-container', style: 'grid-area: sidenav;'});
   let sideNavWrapper = createTag('div', { class: 'side-nav-wrapper' });
   let sideNavBlock = createTag('div', { id: 'side-nav', class: 'side-nav block', 'data-block-name': 'side-nav' });
