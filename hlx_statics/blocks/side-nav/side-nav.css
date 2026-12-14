@@ -359,7 +359,7 @@ main div.side-nav-wrapper .side-nav-section-label {
   padding: 0 8px;
 }
 
-main div.side-nav-wrapper .side-nav-menu-section .spectrum-SideNav-item > button.spectrum-SideNav-itemLink {
+main div.side-nav-wrapper :is(.side-nav-menu-section, .side-nav-subpages-section) .spectrum-SideNav-item>button.spectrum-SideNav-itemLink {
   font-size: 14px;
   font-weight: 700;
   color: rgb(70, 70, 70);
@@ -374,12 +374,12 @@ main div.side-nav-wrapper .side-nav-menu-section .spectrum-SideNav-item > button
   align-items: center;
 }
 
-main div.side-nav-wrapper .side-nav-menu-section .spectrum-SideNav-item > button.spectrum-SideNav-itemLink:hover {
+main div.side-nav-wrapper :is(.side-nav-menu-section, .side-nav-subpages-section) .spectrum-SideNav-item>button.spectrum-SideNav-itemLink:hover {
   background-color: #f0f0f0;
   color: #000;
 }
 
-main div.side-nav-wrapper .side-nav-menu-section .spectrum-SideNav-item ul .spectrum-SideNav-item > a {
+main div.side-nav-wrapper :is(.side-nav-menu-section, .side-nav-subpages-section) .spectrum-SideNav-item ul .spectrum-SideNav-item>a {
   font-weight: 400;
   color: rgb(70, 70, 70);
   text-decoration: none;
@@ -387,12 +387,12 @@ main div.side-nav-wrapper .side-nav-menu-section .spectrum-SideNav-item ul .spec
   padding: 8px 16px 8px 24px;
 }
 
-main div.side-nav-wrapper .side-nav-menu-section .spectrum-SideNav-item ul .spectrum-SideNav-item > a:hover {
+main div.side-nav-wrapper :is(.side-nav-menu-section, .side-nav-subpages-section) .spectrum-SideNav-item ul .spectrum-SideNav-item>a:hover {
   background-color: #f0f0f0;
   color: #000;
 }
 
-main div.side-nav-wrapper .side-nav-menu-section .spectrum-SideNav-item.is-expanded > button.spectrum-SideNav-itemLink {
+main div.side-nav-wrapper :is(.side-nav-menu-section, .side-nav-subpages-section) .spectrum-SideNav-item.is-expanded>button.spectrum-SideNav-itemLink {
   color: #000;
 }
 
@@ -439,4 +439,27 @@ main div.side-nav-wrapper .spectrum-SideNav-item.nav-header-label > h2 {
   pointer-events: none;
   display: block;
   text-transform: uppercase;
+}
+
+/* DevBiz authored side-nav layout */
+main.dev-biz.has-sidenav div.section.side-nav-container {
+  visibility: visible;
+}
+
+main.dev-biz.has-sidenav .side-nav-subpages-section .nav-dropdown-description {
+  display: none;
+}
+
+@media screen and (min-width: 769px) {
+
+  main.dev-biz.has-sidenav,
+  main.dev-biz.has-sidenav~footer {
+    padding-left: 256px;
+    box-sizing: border-box;
+  }
+
+  main.dev-biz.has-sidenav div.side-nav {
+    top: 64px;
+    left: 0;
+  }
 }
