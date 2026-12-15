@@ -248,11 +248,11 @@ test.describe('Jump to latest', () => {
     await content.evaluate((el) => { el.scrollTop = 0; });
     await expect(jump).toBeVisible();
     // The compact window scales in on open; measure after it settles.
-    await expect.poll(async () => (await jump.boundingBox()).width).toBeGreaterThanOrEqual(39.9);
+    await expect.poll(async () => (await jump.boundingBox()).width).toBeCloseTo(32, 0);
     const contentBox = await content.boundingBox();
     const buttonBox = await jump.boundingBox();
-    expect(buttonBox.width).toBeGreaterThanOrEqual(39.9);
-    expect(buttonBox.height).toBeGreaterThanOrEqual(39.9);
+    expect(buttonBox.width).toBeCloseTo(32, 0);
+    expect(buttonBox.height).toBeCloseTo(32, 0);
     expect(buttonBox.x + buttonBox.width / 2).toBeCloseTo(contentBox.x + contentBox.width / 2, 0);
     expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(contentBox.y + contentBox.height);
     await jump.click();

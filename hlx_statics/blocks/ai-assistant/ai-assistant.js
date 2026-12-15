@@ -137,9 +137,8 @@ export default async function decorate(block) {
     'daa-ll': 'DevsiteAI Assistant:Jump to latest',
   }));
   jumpButton.hidden = true;
-  jumpButton.appendChild(createTag('img', {
-    src: '/hlx_statics/icons/chevron-down.svg',
-    alt: '',
+  jumpButton.appendChild(createTag('span', {
+    class: 'chat-jump-icon',
     'aria-hidden': 'true',
   }));
   ELEMENTS.CHAT_JUMP_TO_LATEST = jumpButton;

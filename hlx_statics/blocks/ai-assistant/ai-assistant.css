@@ -343,12 +343,13 @@
     transform: translateX(-50%);
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
     padding: 0;
-    border: 1px solid #767676;
+    border: 0;
     border-radius: 50%;
-    background: #fff;
+    background: #292929;
+    color: #fff;
     box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
     cursor: pointer;
 
@@ -357,7 +358,7 @@
     }
 
     &:hover {
-        background: #f0f0f0;
+        background: #131313;
     }
 
     &:focus-visible {
@@ -365,9 +366,20 @@
         outline-offset: 2px;
     }
 
-    img {
+    @media (forced-colors: active) {
+        border: 1px solid ButtonText;
+    }
+
+    .chat-jump-icon {
         width: 20px;
         height: 20px;
+        background: currentColor;
+        mask: url('/hlx_statics/icons/chevron-down.svg') no-repeat center / contain;
+        forced-color-adjust: none;
+
+        @media (forced-colors: active) {
+            color: ButtonText;
+        }
     }
 }
 
