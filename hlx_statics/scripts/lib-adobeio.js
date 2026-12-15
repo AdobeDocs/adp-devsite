@@ -46,7 +46,11 @@ export function checkExternalLink(main) {
       const [_, queryString] = url.split('?');
       const searchParams = new URLSearchParams(queryString);
       const internalDomains = ['developer.adobe.com', 'developer-stage.adobe.com', 'developer-dev.adobe.com', 'hlx.page', 'hlx.live', 'aem.page', 'aem.live', 'localhost', '127.0.0.1'];
-      const isExternal = !internalDomains.some(domain => url.includes(domain)) || searchParams.has('aio_external');
+      // Same-origin links are internal on any host, including local test hosts
+      // such as host.docker.internal that are not in the domain list.
+      const isInternal = a.origin === window.location.origin
+        || internalDomains.some(domain => url.includes(domain));
+      const isExternal = !isInternal || searchParams.has('aio_external');
       if (isExternal) {
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
@@ -390,6 +394,16 @@ export function buildAside(main) {
 }
 
 /**
+ * Returns the headings listed in the "On this page" aside: section-level h2/h3 wrapped
+ * by buildHeadings(), excluding the side nav, footer, and headings inside other blocks.
+ * @param {ParentNode} container The element to search
+ * @returns {NodeListOf<HTMLHeadingElement>}
+ */
+export function getOnThisPageHeadings(container) {
+  return container.querySelectorAll('.heading2:not(.side-nav .heading2):not(footer .heading2) h2, .heading3:not(.side-nav .heading3):not(footer .heading3) h3');
+}
+
+/**
  * Builds the on this page wrapper
  * @param {*} main The grid container
  */
@@ -494,6 +508,18 @@ function activeTabTemplate(width, isMainPage = false) {
   return `<div class="nav-link-active" style="width: ${calcWidth}px; transform:translate(12px,0); bottom: ${!isMainPage ? '0.5px' : '-1px'}"></div>`;
 }
 
+export function setCurrentPage(nav) {
+  const currentPath = window.location.pathname.replace(/\/$/, '');
+  nav.querySelectorAll('a[href]').forEach((link) => {
+    const url = new URL(link.href);
+    if (url.origin === window.location.origin && url.pathname.replace(/\/$/, '') === currentPath) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+}
+
 /**
  * Sets the current tab as active
  * @param {*} isMainPage Defines whether the current page is main page or not
@@ -501,6 +527,7 @@ function activeTabTemplate(width, isMainPage = false) {
 export function setActiveTab(isMainPage) {
   const nav = document.querySelector('#navigation-links');
   if (nav) {
+    setCurrentPage(nav);
     const actTab = getActiveTab(nav);
     if (actTab) {
       activateTab(actTab);

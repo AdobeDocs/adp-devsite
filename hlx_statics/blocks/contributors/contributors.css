@@ -1,9 +1,14 @@
+main div.contributors-wrapper {
+    position: relative;
+}
+
 main div.contributors-wrapper div.contributors-content {
     position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px !important;
+    /* The right padding reserves a column for the dismiss button so it never sits on top of No. */
+    padding: 16px 56px 16px 16px !important;
     row-gap: 16px;
     column-gap: 40px;
     flex-wrap: wrap;
@@ -12,20 +17,25 @@ main div.contributors-wrapper div.contributors-content {
     border-radius: 4px;
 }
 
-main div.contributors-wrapper button.contributors-dismiss {
+main div.contributors-wrapper .contributors button.contributors-dismiss {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
     background: none;
     border: none !important;
     cursor: pointer;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1;
     color: rgb(110, 110, 110);
-    padding: 2px 4px;
+    padding: 0;
 }
 
-main div.contributors-wrapper button.contributors-dismiss:hover {
+main div.contributors-wrapper .contributors button.contributors-dismiss:hover {
     color: rgb(0, 0, 0);
 }
 
@@ -57,11 +67,11 @@ main div.contributors-wrapper div.buttonWrapper {
     gap: 10px;
 }
 
-main div.contributors-wrapper button {
+main div.contributors-wrapper .contributors button {
     border: 2px solid !important;
 }
 
-main div.contributors-wrapper a {
+main div.contributors-wrapper .contributors a {
     display: flex;
     gap: 20px;
     align-items: center;
@@ -173,7 +183,54 @@ main .contributors-wrapper-container {
     z-index: 1000;
 }
 
+main .contributors-wrapper-container:has(.ai-assistant-expanded) {
+    z-index: 1000002;
+}
+
 @media screen and (max-width: 767px) {
+    main div.contributors-wrapper div.contributors-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 24px;
+        gap: 16px;
+        padding: 16px !important;
+    }
+
+    main div.contributors-wrapper div.lastUpdateDetails {
+        grid-column: 1;
+        grid-row: 1;
+        min-width: 0;
+    }
+
+    main div.contributors-wrapper .lastUpdateDetails a {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    main div.contributors-wrapper .contributors button.contributors-dismiss {
+        position: static;
+        grid-column: 2;
+        grid-row: 1;
+        align-self: start;
+    }
+
+    main div.contributors-wrapper div.feedback {
+        grid-column: 1 / -1;
+    }
+
+    main div.contributors-wrapper div.feedbackWrapper {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    main div.contributors-wrapper div.buttonWrapper {
+        width: 100%;
+    }
+
+    main div.contributors-wrapper .buttonWrapper button {
+        flex: 1;
+        min-width: 0;
+    }
+
     .contributor-modal .button-wrapper-contributor {
         flex-direction: column;
     }

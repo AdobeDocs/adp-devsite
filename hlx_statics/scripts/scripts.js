@@ -39,6 +39,7 @@ import {
   buildSiteWideBanner,
   buildAside,
   buildOnThisPage,
+  getOnThisPageHeadings,
   createTag,
   toggleScale,
   decorateAnchorLink,
@@ -461,7 +462,7 @@ export async function loadSearch() {
   }
 
   window.adp_search.APP_KEY = 'E642SEDTHL';
-  window.adp_search.API_KEY = '6d498e750458eb371e764fcc11212df4';
+  window.adp_search.API_KEY = 'fb8c09ab9a22389c7535557f72743020';
   window.adp_search.map_found = true;
 
   //if no map found then don't initialze search at all
@@ -768,7 +769,7 @@ async function loadLazy(doc) {
 
     const hasResources = Boolean(document.querySelector('.resources-wrapper'));
     const hasCredential = Boolean(document.querySelector('.getcredential-wrapper'));
-    const hasHeading = main.querySelectorAll('h2:not(.side-nav h2):not(footer h2), h3:not(.side-nav h3):not(footer h3)').length !== 0;
+    const hasHeading = getOnThisPageHeadings(main).length !== 0;
     const hideOnThisPage = document.querySelector('meta[name="hideonthispage"]')?.content === 'true';
     const hasOnThisPage = !hasHero && hasHeading && !hasCredential && !hideOnThisPage;
 
@@ -971,7 +972,7 @@ async function loadPrism(document) {
                 } else if (m.type === 'childList') {
                   // New nodes added: only highlight if they contain code blocks with language classes
                   m.addedNodes.forEach((node) => {
-                    if (!(node instanceof HTMLElement)) return;
+                    if (!(node instanceof HTMLElement) || !node.isConnected) return;
                     const hasCodeBlocks = node.querySelector && node.querySelector('code[class*="language-"], [class*="language-"] code');
                     if (hasCodeBlocks && window.Prism && typeof window.Prism.highlightAllUnder === 'function') {
                       window.Prism.highlightAllUnder(node);
