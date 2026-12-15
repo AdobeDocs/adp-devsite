@@ -11,6 +11,8 @@ import {
   CHAT_BUBBLE_USER_LABEL,
 } from "./ai-assistant_constants.js";
 
+const COPY_MESSAGE_LABEL = "Copy message";
+
 export class ChatBubble {
   /** Incrementing id so each bubble's speaker label has a unique DOM id for aria-labelledby. */
   static #labelCounter = 0;
@@ -100,10 +102,15 @@ export class ChatBubble {
       bubble.style.marginTop = "12px";
     }
 
-    this.#_renderContent(contentElement);
+    if (this.source === "user") {
+      const message = createTag("div", { class: "chat-bubble-message" });
+      this.#_renderContent(message);
+      contentElement.append(message, this.#_createUserActions());
+    } else {
+      this.#_renderContent(contentElement);
+    }
     bubble.appendChild(contentElement);
 
-    // Create actions for AI messages
     if (this.source === "ai") {
       this._actionsContainer = createTag("div", {
         class: "chat-bubble-actions",
@@ -136,11 +143,34 @@ export class ChatBubble {
     return bubble;
   }
 
+  #_createUserActions() {
+    const actions = createTag("div", { class: "chat-bubble-actions" });
+    const status = createTag("span", { class: "chat-bubble-copy-status", role: "status" });
+    const copy = this.#_createCopyButton(status);
+    const copyControl = createTag("span", { class: "chat-bubble-copy-control" });
+    const tooltip = createTag("span", {
+      class: "chat-bubble-copy-tooltip",
+      "aria-hidden": "true",
+    });
+    tooltip.textContent = COPY_MESSAGE_LABEL;
+    copyControl.append(copy, tooltip);
+    copy.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && getComputedStyle(tooltip).visibility === "visible") {
+        tooltip.hidden = true;
+        event.stopPropagation();
+      }
+    });
+    copy.addEventListener("blur", () => { tooltip.hidden = false; });
+    copyControl.addEventListener("pointerleave", () => { tooltip.hidden = false; });
+    actions.append(copyControl, status);
+    return actions;
+  }
+
   /**
-   * Creates the copy button element
-   * @returns {HTMLButtonElement} The copy button element
+   * @param {HTMLElement} [status] Visible status region for a user message.
+   * @returns {HTMLButtonElement}
    */
-  #_createCopyButton() {
+  #_createCopyButton(status) {
     const COPY_BUTTON_LABEL = "Copy response";
     const COPY_BUTTON_LABEL_COPIED = "Copied to clipboard";
     const COPY_BUTTON_LABEL_FAILED = "Copy failed";
@@ -153,11 +183,44 @@ export class ChatBubble {
         createTag("button", {
           class: "chat-bubble-copy",
           type: "button",
-          "aria-label": COPY_BUTTON_LABEL,
+          "aria-label": status ? COPY_MESSAGE_LABEL : COPY_BUTTON_LABEL,
           "daa-ll": "DevsiteAI Assistant:Message:Button:Copy",
         })
       );
     button.innerHTML = COPY_ICON_SVG;
+
+    if (status) {
+      let attempt = 0;
+      let timeout = 0;
+      let lastAnnouncement = "";
+      button.addEventListener("click", async () => {
+        const currentAttempt = ++attempt;
+        window.clearTimeout(timeout);
+        status.textContent = "";
+        button.innerHTML = COPY_ICON_SVG;
+        let copied = false;
+        try {
+          // Use the sent text, not the rendered Markdown or chat history.
+          await navigator.clipboard.writeText(this.content);
+          copied = true;
+        } catch {
+          // Missing clipboard access and denied writes both leave Copy available to retry.
+        }
+        if (currentAttempt !== attempt) return;
+        const message = copied ? "Copied" : "Couldn’t copy";
+        // VoiceOver can skip repeated text from the same live region.
+        lastAnnouncement = message === lastAnnouncement ? `${message}\u00a0` : message;
+        status.textContent = lastAnnouncement;
+        if (copied) {
+          button.innerHTML = CHECK_ICON_SVG;
+          timeout = window.setTimeout(() => {
+            button.innerHTML = COPY_ICON_SVG;
+            status.textContent = "";
+          }, COPY_FEEDBACK_REVERT_MS);
+        }
+      });
+      return button;
+    }
 
     button.addEventListener("click", () => {
       const id = this.element.dataset.messageId;
@@ -413,7 +476,10 @@ export class ChatBubble {
    */
   updateContent(content, { alert = false } = {}) {
     this.content = content;
-    const contentElement = this.element.querySelector(".chat-bubble-content");
+    const selector = this.source === "user"
+      ? ".chat-bubble-content > .chat-bubble-message"
+      : ".chat-bubble-content";
+    const contentElement = this.element.querySelector(selector);
     if (contentElement) {
       if (alert) {
         contentElement.setAttribute("role", "alert");

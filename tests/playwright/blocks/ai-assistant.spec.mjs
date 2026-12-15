@@ -534,10 +534,63 @@ test.describe('AI Assistant dialog and compact view', () => {
     },
   );
 
+  test('copies the original user message and reports a denied write until retry', async ({ page }) => {
+    const prompt = '**Keep the Markdown**\nand the line break.';
+    await page.addInitScript(() => {
+      window.clipboardWrites = [];
+      window.denyCopy = true;
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          async writeText(text) {
+            if (window.denyCopy) throw new Error('Clipboard denied');
+            window.clipboardWrites.push(text);
+          },
+        },
+      });
+    });
+    await openAssistant(page, {
+      conversation: {
+        ...testConversation,
+        messages: [{ source: 'user', content: prompt }, testConversation.messages[1]],
+        suggestedQuestions: [],
+      },
+      markdown: 'window.marked = { use() {}, parse(text) {'
+        + 'return `<p>${text.replace(/\\*\\*(.*?)\\*\\*/g, "<strong>$1</strong>")}</p>`; } };',
+    });
+
+    const message = page.locator('.chat-bubble-user .chat-bubble-content');
+    const copy = message.getByRole('button', { name: 'Copy message', exact: true });
+    const status = message.getByRole('status');
+    await expect(message.locator('strong')).toHaveText('Keep the Markdown');
+    await expect(page.getByRole('button', { name: 'Copy response', exact: true })).toBeVisible();
+    await page.clock.install();
+    await copy.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(copy).toBeFocused();
+    await expect(message.getByText('Copy message', { exact: true })).toBeVisible();
+    await copy.press('Enter');
+    await expect(status).toHaveText('Couldn’t copy');
+    await expect(copy).toBeFocused();
+    await page.clock.fastForward(2500);
+    await expect(status).toHaveText('Couldn’t copy');
+
+    await page.evaluate(() => { window.denyCopy = false; });
+    await copy.press('Space');
+    await expect(status).toHaveText('Copied');
+    await expect(copy.locator('.chat-bubble-copy-icon-check')).toBeVisible();
+    expect(await page.evaluate(() => window.clipboardWrites)).toEqual([prompt]);
+    await page.clock.fastForward(2500);
+    await expect(status).toBeEmpty();
+    await expect(copy).toBeFocused();
+  });
+
   test('matches compact and expanded desktop visuals', async ({ page }) => {
     await openAssistant(page);
     await hidePageContent(page);
     await waitForAssistantImages(page);
+    await expect(page.getByRole('button', { name: 'Copy message', exact: true })).toBeVisible();
+    await page.locator('.chat-window-content').evaluate((element) => { element.scrollTop = 0; });
 
     await expect(page).toHaveScreenshot('ai-assistant-compact.png');
 
