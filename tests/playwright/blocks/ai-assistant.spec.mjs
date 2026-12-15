@@ -585,6 +585,98 @@ test.describe('AI Assistant dialog and compact view', () => {
     await expect(copy).toBeFocused();
   });
 
+  test('shows four lines without a toggle and reveals longer formatted messages on request', async ({ page }) => {
+    const exactlyFour = '<p>First line<br>Second line<br>Third line<br>Fourth line</p>';
+    const formatted = '<p>Preview one<br>Preview two<br>Preview three<br>Preview four<br>'
+      + '<a href="https://example.com/guide">Read the guide</a></p>';
+    const imageOnly = '<svg role="img" aria-label="Diagram" width="100" height="140"'
+      + ' xmlns="http://www.w3.org/2000/svg"><rect width="100" height="140" fill="black"/></svg>';
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: async (text) => { window.copiedText = text; } },
+      });
+    });
+    await openAssistant(page, {
+      conversation: {
+        ...testConversation,
+        messages: [exactlyFour, imageOnly, formatted].map((content) => ({ content, source: 'user' })),
+        suggestedQuestions: [],
+      },
+      markdown: 'window.marked = { use() {}, parse(text) { return text; } };',
+    });
+
+    const users = page.locator('.chat-bubble-user');
+    const short = users.filter({ hasText: 'First line' });
+    const long = users.filter({ hasText: 'Preview one' });
+    const toggle = long.getByRole('button', { name: 'Show more' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(short.getByText('Fourth line')).toBeVisible();
+    await expect(short.getByRole('button')).toHaveCount(1);
+    const image = users.filter({ has: page.getByRole('img', { name: 'Diagram' }) });
+    await expect(image.getByRole('img', { name: 'Diagram' })).toBeVisible();
+    await expect(image.getByRole('button')).toHaveCount(1);
+    await expect(long.locator('.chat-bubble-preview')).toHaveText(
+      'Preview one Preview two Preview three Preview four…',
+    );
+    await expect(long.getByRole('link', { name: 'Read the guide' })).toHaveCount(0);
+    await expect(long.locator('.chat-bubble-content')).toHaveScreenshot('ai-assistant-user-message-collapsed.png');
+    await long.getByRole('button', { name: 'Copy message' }).click();
+    await expect(long.getByRole('status')).toHaveText('Copied');
+    expect(await page.evaluate(() => window.copiedText)).toBe(formatted);
+
+    await toggle.press('Enter');
+    const showLess = long.getByRole('button', { name: 'Show less' });
+    await expect(showLess).toHaveAttribute('aria-expanded', 'true');
+    await expect(long.locator('.chat-bubble-message')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(long.getByRole('link', { name: 'Read the guide' })).toBeFocused();
+    await showLess.press('Space');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toBeInViewport();
+  });
+
+  test('remembers each disclosure across chat widths and reopening, but not reload', async ({ page }) => {
+    const wrappedText = `Flexible boundary ${'adaptive '.repeat(32).trim()}`;
+    const wrapped = `<p>${wrappedText}</p>`;
+    const hardBreaks = '<p>Independent message<br>one<br>two<br>three<br>four</p>';
+    await openAssistant(page, {
+      conversation: {
+        ...testConversation,
+        messages: [wrapped, hardBreaks].map((content) => ({ content, source: 'user' })),
+        suggestedQuestions: [],
+      },
+      markdown: 'window.marked = { use() {}, parse(text) { return text; } };',
+    });
+
+    const resizable = page.locator('.chat-bubble-user').filter({ hasText: 'Flexible boundary' });
+    const other = page.locator('.chat-bubble-user').filter({ hasText: 'Independent message' });
+    const more = resizable.getByRole('button', { name: 'Show more' });
+    const less = resizable.getByRole('button', { name: 'Show less' });
+    await expect(more).toBeVisible();
+    // Soft wraps limit the actual preview, not only its visible pixels.
+    await expect(resizable.locator('.chat-bubble-preview')).toHaveText(/…$/);
+    expect((await resizable.locator('.chat-bubble-preview').textContent()).length)
+      .toBeLessThan(wrappedText.length);
+    await more.click();
+    await expect(less).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Show more' })).toBeVisible();
+
+    await page.locator(viewToggle).click();
+    await expect(resizable.getByRole('button')).toHaveCount(1);
+    await expect(other.getByRole('button', { name: 'Show more' })).toBeVisible();
+    await page.locator(viewToggle).click();
+    await expect(less).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator(chatWindow)).toBeHidden();
+    await page.getByRole('button', { name: 'Open AI Assistant', exact: true }).click();
+    await expect(less).toBeVisible();
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Open AI Assistant', exact: true }).click();
+    await expect(more).toBeVisible();
+  });
+
   test('matches compact and expanded desktop visuals', async ({ page }) => {
     await openAssistant(page);
     await hidePageContent(page);

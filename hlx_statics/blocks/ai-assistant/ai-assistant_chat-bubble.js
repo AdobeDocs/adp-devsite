@@ -10,6 +10,7 @@ import {
   CHAT_BUBBLE_AI_LABEL,
   CHAT_BUBBLE_USER_LABEL,
 } from "./ai-assistant_constants.js";
+import { createUserMessagePreview } from "./ai-assistant_user-message-preview.js";
 
 const COPY_MESSAGE_LABEL = "Copy message";
 
@@ -31,6 +32,7 @@ export class ChatBubble {
    * @param {import('./ai-assistant_chat-history.js').ChatMessage['feedback']} [options.feedback]
    * @param {import('./ai-assistant_chat-history.js').ChatMessage['references']} [options.references]
    * @param {import('./ai-assistant_chat-history.js').ChatMessage['citations']} [options.citations]
+   * @param {(target: HTMLElement, expanded: boolean) => void} [options.onUserMessageToggle]
    */
   constructor({
     content,
@@ -41,6 +43,7 @@ export class ChatBubble {
     feedback,
     references,
     citations,
+    onUserMessageToggle,
   }) {
     this.content = content;
     this.source = source;
@@ -54,7 +57,7 @@ export class ChatBubble {
     this._actionsContainer = null;
     this._speakerLabelId = `chat-bubble-speaker-${ChatBubble.#labelCounter++}`;
     /** @type {HTMLElement} */
-    this.element = this.#_init();
+    this.element = this.#_init(onUserMessageToggle);
     if (this.source === "ai") {
       // Restore the finalized presentation before actions and code decoration.
       // No metadata means legacy Sources-only rendering, with no inference.
@@ -74,8 +77,9 @@ export class ChatBubble {
 
   /**
    * Creates the DOM element
+   * @param {(target: HTMLElement, expanded: boolean) => void} [onUserMessageToggle]
    */
-  #_init() {
+  #_init(onUserMessageToggle) {
     const bubble = createTag("div", {
       class: "chat-bubble",
       role: "article",
@@ -105,7 +109,9 @@ export class ChatBubble {
     if (this.source === "user") {
       const message = createTag("div", { class: "chat-bubble-message" });
       this.#_renderContent(message);
-      contentElement.append(message, this.#_createUserActions());
+      const actions = this.#_createUserActions();
+      const body = createUserMessagePreview(message, actions, `${this._speakerLabelId}-message`, onUserMessageToggle);
+      contentElement.append(body, actions);
     } else {
       this.#_renderContent(contentElement);
     }
@@ -477,7 +483,7 @@ export class ChatBubble {
   updateContent(content, { alert = false } = {}) {
     this.content = content;
     const selector = this.source === "user"
-      ? ".chat-bubble-content > .chat-bubble-message"
+      ? ".chat-bubble-content > .chat-bubble-message-body > .chat-bubble-message"
       : ".chat-bubble-content";
     const contentElement = this.element.querySelector(selector);
     if (contentElement) {
