@@ -568,7 +568,8 @@ test.describe('AI Assistant dialog and compact view', () => {
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
     await expect(copy).toBeFocused();
-    await expect(message.getByText('Copy message', { exact: true })).toBeVisible();
+    await expect(message.getByText('Copy message', { exact: true })).toHaveCount(0);
+    await expect(copy).not.toHaveAttribute('title');
     await copy.press('Enter');
     await expect(status).toHaveText('Couldn’t copy');
     await expect(copy).toBeFocused();
@@ -583,6 +584,8 @@ test.describe('AI Assistant dialog and compact view', () => {
     await page.clock.fastForward(2500);
     await expect(status).toBeEmpty();
     await expect(copy).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator(chatWindow)).toBeHidden();
   });
 
   test('shows four lines without a toggle and reveals longer formatted messages on request', async ({ page }) => {

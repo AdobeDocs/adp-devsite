@@ -753,7 +753,6 @@
         --bubble-text-color: #ffffff;
 
         .chat-bubble-actions {
-            position: relative;
             align-items: center;
             flex-wrap: wrap;
         }
@@ -793,36 +792,8 @@
             outline-offset: 1px;
         }
 
-        .chat-bubble-copy-tooltip {
-            position: absolute;
-            inset-block-end: 100%;
-            inset-inline-start: -12px;
-            visibility: hidden;
-            z-index: 1;
-            padding: 2px 6px;
-            border-radius: 4px;
-            background: #292929;
-            color: #fff;
-            white-space: nowrap;
-        }
-
-        .chat-bubble-copy-tooltip,
         .chat-bubble-copy-status {
             font-size: 0.75rem;
-        }
-
-        .chat-bubble-copy-control:has(> :focus-visible) > .chat-bubble-copy-tooltip:not([hidden]) {
-            visibility: visible;
-        }
-
-        @media (hover: hover) {
-            .chat-bubble-copy-control:hover > .chat-bubble-copy-tooltip:not([hidden]) {
-                visibility: visible;
-            }
-        }
-
-        .chat-bubble-actions:has(.chat-bubble-copy-status:not(:empty)) .chat-bubble-copy-tooltip {
-            visibility: hidden;
         }
 
         /* The live region stays in the accessibility tree even before the first copy. */

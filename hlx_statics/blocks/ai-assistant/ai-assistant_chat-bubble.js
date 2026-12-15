@@ -152,23 +152,7 @@ export class ChatBubble {
   #_createUserActions() {
     const actions = createTag("div", { class: "chat-bubble-actions" });
     const status = createTag("span", { class: "chat-bubble-copy-status", role: "status" });
-    const copy = this.#_createCopyButton(status);
-    const copyControl = createTag("span", { class: "chat-bubble-copy-control" });
-    const tooltip = createTag("span", {
-      class: "chat-bubble-copy-tooltip",
-      "aria-hidden": "true",
-    });
-    tooltip.textContent = COPY_MESSAGE_LABEL;
-    copyControl.append(copy, tooltip);
-    copy.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && getComputedStyle(tooltip).visibility === "visible") {
-        tooltip.hidden = true;
-        event.stopPropagation();
-      }
-    });
-    copy.addEventListener("blur", () => { tooltip.hidden = false; });
-    copyControl.addEventListener("pointerleave", () => { tooltip.hidden = false; });
-    actions.append(copyControl, status);
+    actions.append(this.#_createCopyButton(status), status);
     return actions;
   }
 
