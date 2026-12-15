@@ -39,8 +39,9 @@ export function createMultiSelectDropdown({
     type: 'button',
     id,
     class: 'changelog-multiselect-trigger',
-    'aria-haspopup': 'listbox',
+    'aria-haspopup': 'dialog',
     'aria-expanded': 'false',
+    'aria-controls': `${id}-popover`,
     'aria-labelledby': `${id}-label ${id}-trigger-text`,
   });
 
@@ -104,9 +105,10 @@ export function createMultiSelectDropdown({
   trigger.append(triggerText, triggerIcon);
 
   const popover = createTag('div', {
+    id: `${id}-popover`,
     class: 'changelog-multiselect-popover',
-    role: 'listbox',
-    'aria-multiselectable': 'true',
+    role: 'dialog',
+    'aria-labelledby': `${id}-label`,
     hidden: true,
   });
 
@@ -132,13 +134,16 @@ export function createMultiSelectDropdown({
   const allText = createTag('span', { class: 'changelog-multiselect-option-text' });
   allText.textContent = allLabel;
   allOption.append(allCheckbox, allText);
-  popover.append(allOption);
-
   const divider = createTag('div', { class: 'changelog-multiselect-divider', role: 'separator' });
-  popover.append(divider);
-
   const listContainer = createTag('div', { class: 'changelog-multiselect-options-list' });
-  popover.append(listContainer);
+
+  const checkboxGroup = createTag('div', {
+    class: 'changelog-multiselect-group',
+    role: 'group',
+    'aria-labelledby': `${id}-label`,
+  });
+  checkboxGroup.append(allOption, divider, listContainer);
+  popover.append(checkboxGroup);
 
   function populateOptionsList(opts) {
     listContainer.innerHTML = '';

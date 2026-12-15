@@ -50,10 +50,10 @@ function renderReleaseCard({
   }
 
   const releaseHeadingHtmlWithLink = releaseHeadingHtml
-    ? `<a class="changelog-release-anchor" href="#${cardId}" aria-label="Link to release ${escapeHtml(releaseHeadingTitle)}">${releaseHeadingHtml}</a>`
+    ? `<a class="changelog-release-anchor" href="#${escapeHtml(cardId)}" aria-label="Link to release ${escapeHtml(releaseHeadingTitle)}">${releaseHeadingHtml}</a>`
     : '';
   const releaseHeadingHtmlFallback = releaseItem.date
-    ? `<a class="changelog-release-anchor" href="#${cardId}" aria-label="Link to release ${escapeHtml(releaseItem.date)}">${escapeHtml(releaseItem.date)}</a>`
+    ? `<a class="changelog-release-anchor" href="#${escapeHtml(cardId)}" aria-label="Link to release ${escapeHtml(releaseItem.date)}">${escapeHtml(releaseItem.date)}</a>`
     : '';
   const releaseHeadingHtmlFinal = releaseHeadingHtmlWithLink || releaseHeadingHtmlFallback;
 
@@ -122,7 +122,7 @@ function renderReleaseCard({
 
       let codeHtml = '';
       if (changeItem.code) {
-        const lang = (changeItem.language || 'js').toLowerCase();
+        const lang = String(changeItem.language || 'js').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'js';
         const codeText = String(changeItem.code).replace(/^\r?\n+|\r?\n+$/g, '');
         codeHtml = `<pre class="changelog-code-block language-${lang}"><code class="language-${lang}">${escapeHtml(codeText)}</code></pre>`;
       }
@@ -154,7 +154,7 @@ function renderReleaseCard({
   }
 
   const dateHtml = releaseItem.date
-    ? `<time class="spectrum-Body spectrum-Body--sizeS changelog-release-date" datetime="${releaseItem.rawDate}">${releaseItem.date}</time>`
+    ? `<time class="spectrum-Body spectrum-Body--sizeS changelog-release-date" datetime="${escapeHtml(releaseItem.rawDate)}">${escapeHtml(releaseItem.date)}</time>`
     : '';
 
   releaseCard.innerHTML = `

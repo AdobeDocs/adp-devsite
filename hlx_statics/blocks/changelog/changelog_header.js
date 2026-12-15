@@ -1,24 +1,30 @@
 import { createTag } from '../../scripts/lib-adobeio.js';
-import { normalizeChangelogLinks, renderMarkdown } from './changelog_markdown.js';
+import {
+  normalizeChangelogLinks,
+  renderMarkdown,
+  sanitizeUrl,
+  setSanitizedHtml,
+} from './changelog_markdown.js';
 
 // Function to create the changelog header section
 export function createHeaderSection({ pageConfig, feedUrl, latestRelease }) {
   const header = createTag('header', { class: 'changelog-header' });
   const titleHeading = createTag('h1', { class: 'spectrum-Heading spectrum-Heading--sizeXL spectrum-Heading--light changelog-title' });
-  titleHeading.textContent = pageConfig?.title;
+  titleHeading.textContent = pageConfig?.title ?? '';
   header.append(titleHeading);
 
   if (pageConfig?.description) {
     const desc = createTag('p', { class: 'spectrum-Body spectrum-Body--sizeXL changelog-description' });
-    desc.innerHTML = renderMarkdown(pageConfig.description);
+    setSanitizedHtml(desc, renderMarkdown(pageConfig.description));
     header.append(desc);
   }
 
-  if (feedUrl) {
+  const safeFeedUrl = sanitizeUrl(feedUrl);
+  if (safeFeedUrl) {
     const quickLinks = createTag('div', { class: 'spectrum-Body spectrum-Body--sizeXL changelog-quick-links' });
     const rssLink = createTag('a', {
       class: 'spectrum-Link changelog-quick-link changelog-rss-link',
-      href: feedUrl,
+      href: safeFeedUrl,
       target: '_blank',
       rel: 'noopener noreferrer',
       'aria-label': 'Subscribe to RSS feed',
@@ -31,11 +37,18 @@ export function createHeaderSection({ pageConfig, feedUrl, latestRelease }) {
   if (latestRelease && (latestRelease.version || latestRelease.title || latestRelease.date)) {
     const subHeader = createTag('div', { class: 'spectrum-Body spectrum-Body--sizeS changelog-sub-header' });
     const latestInfo = createTag('span', { class: 'changelog-latest-info' });
-    const parts = [
-      latestRelease.version ? `<strong>${latestRelease.version}</strong>` : (latestRelease.title ? `<strong>${latestRelease.title}</strong>` : ''),
-      latestRelease.date,
-    ].filter(Boolean);
-    latestInfo.innerHTML = `Latest: ${parts.join(' · ')}`;
+    const primaryLabel = latestRelease.version || latestRelease.title;
+    latestInfo.textContent = 'Latest: ';
+    if (primaryLabel) {
+      const strong = createTag('strong');
+      strong.textContent = primaryLabel;
+      latestInfo.append(strong);
+      if (latestRelease.date) {
+        latestInfo.append(document.createTextNode(` · ${latestRelease.date}`));
+      }
+    } else if (latestRelease.date) {
+      latestInfo.append(document.createTextNode(latestRelease.date));
+    }
     subHeader.append(latestInfo);
     header.append(subHeader);
   }

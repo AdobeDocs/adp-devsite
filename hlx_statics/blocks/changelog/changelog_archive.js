@@ -1,6 +1,6 @@
 import { createTag, decorateInlineCodes } from '../../scripts/lib-adobeio.js';
 import { getIconSvg } from './changelog_constants.js';
-import { normalizeChangelogLinks, renderMarkdown } from './changelog_markdown.js';
+import { normalizeChangelogLinks, renderMarkdown, setSanitizedHtml } from './changelog_markdown.js';
 
 // Function to create the archive accordion section
 export function createArchiveSection({
@@ -20,7 +20,7 @@ export function createArchiveSection({
 
   if (archiveSectionDescription) {
     const desc = createTag('p', { class: 'spectrum-Body spectrum-Body--sizeM changelog-archive-description' });
-    desc.innerHTML = renderMarkdown(archiveSectionDescription);
+    setSanitizedHtml(desc, renderMarkdown(archiveSectionDescription));
     archiveSection.append(desc);
   }
 
@@ -80,7 +80,7 @@ export function createArchiveSection({
       }
 
       const descDiv = createTag('div', { class: 'spectrum-Body spectrum-Body--sizeM changelog-archive-desc' });
-      descDiv.innerHTML = renderMarkdown(rel.summary);
+      setSanitizedHtml(descDiv, renderMarkdown(rel.summary));
 
       item.append(meta, descDiv);
       list.append(item);

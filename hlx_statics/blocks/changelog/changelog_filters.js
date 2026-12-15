@@ -247,11 +247,25 @@ export function createFilterCard({
 
     const changesText = `${totalMatchingChanges} ${totalMatchingChanges === 1 ? 'change' : 'changes'}`;
     const releasesText = `${matchingReleasesCount} ${matchingReleasesCount === 1 ? 'release' : 'releases'}`;
-    const olderHtml = isArchiveEnabled && totalArchivedReleasesCount > 0
-      ? `<span class="changelog-summary-divider" aria-hidden="true"></span><span class="changelog-summary-stat">${totalArchivedReleasesCount} ${archiveSectionLabel.toLowerCase()}</span>`
-      : '';
 
-    summaryText.innerHTML = `<span class="changelog-summary-results-text">Results: <strong>${changesText}</strong></span><span class="changelog-summary-divider" aria-hidden="true"></span><span class="changelog-summary-stat">${releasesText}</span>${olderHtml}`;
+    summaryText.textContent = '';
+    const resultsSpan = createTag('span', { class: 'changelog-summary-results-text' });
+    resultsSpan.append(document.createTextNode('Results: '));
+    const changesStrong = createTag('strong');
+    changesStrong.textContent = changesText;
+    resultsSpan.append(changesStrong);
+
+    const divider = createTag('span', { class: 'changelog-summary-divider', 'aria-hidden': 'true' });
+    const releasesSpan = createTag('span', { class: 'changelog-summary-stat' });
+    releasesSpan.textContent = releasesText;
+
+    summaryText.append(resultsSpan, divider, releasesSpan);
+    if (isArchiveEnabled && totalArchivedReleasesCount > 0) {
+      const olderDivider = createTag('span', { class: 'changelog-summary-divider', 'aria-hidden': 'true' });
+      const olderSpan = createTag('span', { class: 'changelog-summary-stat' });
+      olderSpan.textContent = `${totalArchivedReleasesCount} ${archiveSectionLabel.toLowerCase()}`;
+      summaryText.append(olderDivider, olderSpan);
+    }
     clearFiltersButton.hidden = !isFiltered;
   }
 
