@@ -572,6 +572,8 @@ test.describe('AI Assistant dialog and compact view', () => {
     await expect(copy).not.toHaveAttribute('title');
     await copy.press('Enter');
     await expect(status).toHaveText('Couldn’t copy');
+    await expect(status).toBeVisible();
+    await expect(status).toHaveCSS('clip-path', 'none');
     await expect(copy).toBeFocused();
     await page.clock.fastForward(2500);
     await expect(status).toHaveText('Couldn’t copy');
@@ -579,6 +581,7 @@ test.describe('AI Assistant dialog and compact view', () => {
     await page.evaluate(() => { window.denyCopy = false; });
     await copy.press('Space');
     await expect(status).toHaveText('Copied');
+    await expect(status).toHaveCSS('clip-path', 'inset(50%)');
     await expect(copy.locator('.chat-bubble-copy-icon-check')).toBeVisible();
     expect(await page.evaluate(() => window.clipboardWrites)).toEqual([prompt]);
     await page.clock.fastForward(2500);

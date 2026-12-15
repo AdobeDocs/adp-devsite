@@ -157,7 +157,7 @@ export class ChatBubble {
   }
 
   /**
-   * @param {HTMLElement} [status] Visible status region for a user message.
+   * @param {HTMLElement} [status] Live status region for a user message.
    * @returns {HTMLButtonElement}
    */
   #_createCopyButton(status) {
@@ -186,6 +186,7 @@ export class ChatBubble {
       button.addEventListener("click", async () => {
         const currentAttempt = ++attempt;
         window.clearTimeout(timeout);
+        status.removeAttribute("data-copy-failed");
         status.textContent = "";
         button.innerHTML = COPY_ICON_SVG;
         let copied = false;
@@ -200,6 +201,7 @@ export class ChatBubble {
         const message = copied ? "Copied" : "Couldn’t copy";
         // VoiceOver can skip repeated text from the same live region.
         lastAnnouncement = message === lastAnnouncement ? `${message}\u00a0` : message;
+        status.toggleAttribute("data-copy-failed", !copied);
         status.textContent = lastAnnouncement;
         if (copied) {
           button.innerHTML = CHECK_ICON_SVG;
