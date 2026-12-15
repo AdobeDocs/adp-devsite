@@ -10,14 +10,26 @@ main div.image-text-wrapper>.image-text-wrapper {
 main div.image-text-wrapper>div.image-text:not(.center),
 main div.image-text-wrapper>div.image-text div.wrapper-division {
   display: flex;
-  gap: 100px;
+  gap: clamp(32px, 7vw, 100px);
   justify-content: center;
+  max-width: 100%;
+}
+
+main div.image-text-wrapper>div.image-text:not(.center)>div {
+  min-width: 0;
 }
 
 main div.image-text-wrapper>div.image-text:is(.center) {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+main div.image-text-wrapper>.image-text:not(.center)>div>div:first-child,
+main div.image-text-wrapper>.image-text div.wrapper-division>div>div:first-child,
+main div.image-text-wrapper picture {
+  display: block;
+  max-width: 100%;
 }
 
 main div.image-text-wrapper>.image-text:not(.center)>div>div:last-child,
@@ -30,12 +42,16 @@ main div.image-text-wrapper>.image-text div.wrapper-division>div>div:last-child 
 }
 
 main div.image-text-wrapper img {
+  display: block;
   width: 600px;
-  height: 400px;
+  max-width: 100%;
+  height: auto;
 }
 
 main div.image-text-wrapper .image-text-button-container {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 20px;
 }
 
@@ -45,6 +61,7 @@ main div.image-text-wrapper-container p {
 
 main div.image-text-wrapper div.wrapper-division>div {
   width: 50%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -65,6 +82,10 @@ main div.image-text-wrapper>.image-text.start div.wrapper-division>div>div:last-
   text-align: start;
 }
 
+main div.image-text-wrapper>.image-text.start .image-text-button-container {
+  justify-content: flex-start;
+}
+
 main div.image-text-wrapper>div.image-text.narrow {
   max-width: 1000px;
   margin: auto;
@@ -78,18 +99,11 @@ main div.image-text-wrapper>div.image-text.narrow img {
   object-fit: cover;
 }
 
-@media screen and (min-width: 320px) and (max-width: 767px) {
-  main div.image-text-wrapper img {
-    width: 350px;
-    max-width: 100%;
-    height: auto;
-  }
-}
-
-@media screen and (min-width: 320px) and (max-width: 1023px) {
+@media screen and (max-width: 1023px) {
 
   main div.image-text-wrapper>div.image-text {
     padding: 0 16px;
+    box-sizing: border-box;
   }
 
   main div.image-text-wrapper>div.image-text:not(.center),
@@ -101,6 +115,7 @@ main div.image-text-wrapper>div.image-text.narrow img {
 
   main div.image-text-wrapper>.image-text:not(.center)>div>div:last-child,
   main div.image-text-wrapper>.image-text div.wrapper-division>div>div:last-child {
+    width: 100%;
     text-align: center;
   }
 
@@ -117,6 +132,10 @@ main div.image-text-wrapper>div.image-text.narrow img {
   main div.image-text-wrapper>.image-text.start div.wrapper-division>div>div:last-child {
     align-items: center;
     text-align: center;
+  }
+
+  main div.image-text-wrapper>.image-text.start .image-text-button-container {
+    justify-content: center;
   }
 
 }
