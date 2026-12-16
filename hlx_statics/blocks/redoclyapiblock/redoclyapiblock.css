@@ -1,0 +1,4 @@
+/* Keep the connector's embedded OpenAPI spec row hidden even if the block script fails. */
+.redoclyapiblock > div:not(#redocly_container):has(> div > pre > code) {
+  display: none;
+}
