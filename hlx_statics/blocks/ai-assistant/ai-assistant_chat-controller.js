@@ -45,6 +45,26 @@ const backgroundInertStates = new Map();
  */
 let chatScrollAnchor = { bubble: null, ratio: 0 };
 
+/** Updates keyboard access and button visibility without changing streaming auto-scroll. */
+export const updateChatScrollControls = () => {
+  const container = ELEMENTS.CHAT_WINDOW_CONTENT;
+  const button = /** @type {HTMLButtonElement | null} */ (ELEMENTS.CHAT_JUMP_TO_LATEST);
+  if (!container || !button) return;
+
+  const { scrollHeight, clientHeight, scrollTop } = container;
+  const canScroll = clientHeight > 0 && scrollHeight > clientHeight;
+  const tabIndex = canScroll ? 0 : -1;
+  if (container.tabIndex !== tabIndex) container.tabIndex = tabIndex;
+
+  const shouldShow = canScroll && scrollHeight - clientHeight - scrollTop > 100;
+  if (button.hidden === !shouldShow) return;
+
+  if (!shouldShow && document.activeElement === button) {
+    ELEMENTS.CHAT_TRANSCRIPT_END?.focus({ preventScroll: true });
+  }
+  button.hidden = !shouldShow;
+};
+
 /**
  * Records the current scroll anchor. Uses offsetTop (relative to the
  * positioned content container) because, unlike bounding rects, it ignores the
@@ -84,6 +104,7 @@ const restoreChatScrollAnchor = () => {
   // isn't read as the user scrolling up.
   lastScrollTop = container.scrollTop;
   userScrolledUp = anchored;
+  updateChatScrollControls();
 };
 
 /**
@@ -253,6 +274,7 @@ export const onUserScroll = (event) => {
   } else if (!userScrolledUp && scrolledUp && distanceFromBottom > 100) {
     userScrolledUp = true;
   }
+  updateChatScrollControls();
 };
 
 /**
@@ -269,6 +291,16 @@ const scrollToBottom = ({ force = false } = {}) => {
     ELEMENTS.CHAT_WINDOW_CONTENT.scrollTop =
       ELEMENTS.CHAT_WINDOW_CONTENT.scrollHeight;
   }
+};
+
+/** Jumps to the end of the conversation and resumes following the response. */
+export const jumpToLatest = () => {
+  const container = ELEMENTS.CHAT_WINDOW_CONTENT;
+  if (!container) return;
+  userScrolledUp = false;
+  container.scrollTo({ top: container.scrollHeight, behavior: 'instant' });
+  lastScrollTop = container.scrollTop;
+  updateChatScrollControls();
 };
 
 /**
@@ -398,9 +430,9 @@ const focusChatButtonAfterClose = () => {
 export const clearConversation = () => {
   chatHistory.clear();
   hideSuggestedQuestions();
-  ELEMENTS.CHAT_WINDOW_CONTENT?.replaceChildren(
-    ELEMENTS.CHAT_SUGGESTED_QUESTIONS ?? "",
-  );
+  ELEMENTS.CHAT_WINDOW_CONTENT?.querySelectorAll(':scope > .chat-bubble').forEach((bubble) => {
+    bubble.remove();
+  });
   sendInitialMessages({ delay: 0 });
 };
 

@@ -29,6 +29,7 @@ const testConversation = {
 async function openAssistant(page, {
   conversation = testConversation,
   markdown = null,
+  pagePath = path,
 } = {}) {
   // Legacy view tests must not fall through to assistant endpoints either.
   await page.route('**/*', async (route) => {
@@ -42,7 +43,7 @@ async function openAssistant(page, {
         throw new Error(`Unexpected assistant request: ${request.method()} ${request.url()}`);
       }
     } else {
-      await route.continue();
+      await route.fallback();
     }
   });
   await page.route(
@@ -79,10 +80,15 @@ async function openAssistant(page, {
     }
   }, conversation);
 
-  await openDevDocsReferencePage(page, {
-    path,
-    heading: 'Announcement Block',
-  });
+  if (pagePath === path) {
+    await openDevDocsReferencePage(page, {
+      path,
+      heading: 'Announcement Block',
+    });
+  } else {
+    const response = await page.goto(pagePath, { waitUntil: 'domcontentloaded' });
+    expect(response.ok()).toBeTruthy();
+  }
 
   const launcher = page.locator('#ai-assistant-chat-button');
   await expect(launcher).toBeVisible();
@@ -113,6 +119,179 @@ async function waitForAssistantImages(page) {
     );
   });
 }
+
+test.describe('Jump to latest', () => {
+  const longConversation = {
+    messages: Array.from({ length: 30 }, (_, index) => ({
+      id: `scroll-message-${index}`,
+      content: `Message ${index}: ${'Conversation content. '.repeat(8)}`,
+      source: index % 2 ? 'ai' : 'user',
+    })),
+    suggestedQuestions: testConversation.suggestedQuestions,
+    sessionId: null,
+  };
+
+  test('tracks position and layout in compact and expanded views', async ({ page }) => {
+    await openAssistant(page, { conversation: longConversation });
+    const content = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.locator('.chat-jump-to-latest');
+    const end = content.getByRole('group', { name: 'End of chat messages' });
+    const textarea = page.getByRole('textbox', { name: 'Enter a question for the AI Assistant' });
+    const distanceFromBottom = () => content.evaluate((el) => (
+      el.scrollHeight - el.clientHeight - el.scrollTop
+    ));
+    await expect(jump).toBeHidden();
+    await expect(jump).toHaveAttribute('aria-label', 'Jump to latest');
+    await expect(jump).toHaveAttribute('daa-ll', 'DevsiteAI Assistant:Jump to latest');
+    await expect(jump).not.toHaveAttribute('title');
+
+    const checkPositionAndFocus = async () => {
+      await content.evaluate((el) => { el.scrollTop = el.scrollHeight - el.clientHeight - 110; });
+      await expect(jump).toBeVisible();
+      await content.evaluate((el) => { el.scrollTop = el.scrollHeight - el.clientHeight - 90; });
+      await expect(jump).toBeHidden();
+      await content.evaluate((el) => { el.scrollTop = 0; });
+      await expect(jump).toBeVisible();
+      await jump.focus();
+      // The jump stays immediate even if the page enables smooth scrolling.
+      await content.evaluate((el) => { el.style.scrollBehavior = 'smooth'; });
+      await page.keyboard.press('Enter');
+      expect(await distanceFromBottom()).toBeLessThan(2);
+      await content.evaluate((el) => { el.style.scrollBehavior = ''; });
+      await expect(jump).toBeHidden();
+      await expect(end).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(textarea).toBeFocused();
+      await expect.poll(distanceFromBottom).toBeLessThan(2);
+
+      // Hiding the focused button by scrolling also keeps focus in the chat.
+      await content.evaluate((el) => { el.scrollTop = 0; });
+      await expect(jump).toBeVisible();
+      await jump.focus();
+      await content.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      await expect(jump).toBeHidden();
+      await expect(end).toBeFocused();
+
+      // Do not move focus when it was already on another control.
+      await content.evaluate((el) => { el.scrollTop = 0; });
+      await expect(jump).toBeVisible();
+      await textarea.focus();
+      await content.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+      await expect(jump).toBeHidden();
+      await expect(textarea).toBeFocused();
+    };
+    await checkPositionAndFocus();
+    await page.locator(viewToggle).click();
+    await checkPositionAndFocus();
+
+    // Reflow while the user is away from the bottom must update visibility,
+    // even when the browser does not fire a scroll event.
+    await content.evaluate((el) => { el.scrollTop = el.scrollHeight - el.clientHeight - 90; });
+    await content.locator('.chat-suggested-questions').evaluate((el) => {
+      el.style.paddingBottom = '300px';
+    });
+    await expect(jump).toBeVisible();
+    await content.evaluate((el) => { el.scrollTop = 0; });
+    await page.locator(viewToggle).click();
+    await expect(jump).toBeVisible();
+    await page.getByRole('button', { name: 'Close AI Assistant' }).click();
+    await page.getByRole('button', { name: 'Open AI Assistant' }).click();
+    await expect(jump).toBeVisible();
+    await jump.click();
+    await expect(jump).toBeHidden();
+  });
+
+  test('keeps the same message in view when an earlier image loads', async ({ page }) => {
+    const imagePath = '/older-chat-diagram.svg';
+    let loadImage;
+    const allowImage = new Promise((resolve) => { loadImage = resolve; });
+    await page.route(`**${imagePath}`, async (route) => {
+      await allowImage;
+      await route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="420"/>',
+      });
+    });
+    try {
+      const conversation = {
+        ...longConversation,
+        messages: longConversation.messages.map((message, index) => (index === 1 ? {
+          ...message,
+          content: `${message.content}<img src="${imagePath}" alt="Diagram from an earlier answer">`,
+        } : message)),
+      };
+      await openAssistant(page, { conversation });
+      const transcript = page.getByRole('region', { name: 'Chat messages' });
+      const image = transcript.getByRole('img', { name: 'Diagram from an earlier answer' });
+      const message = transcript.getByRole('article').filter({ hasText: 'Message 12:' });
+      await expect(image).toBeAttached();
+      await message.evaluate((el) => { el.closest('.chat-window-content').scrollTop = el.offsetTop - 48; });
+      await expect(page.getByRole('button', { name: 'Jump to latest' })).toBeVisible();
+      const readingOffset = () => message.evaluate((el) => (
+        el.offsetTop - el.closest('.chat-window-content').scrollTop
+      ));
+      const offsetBeforeImage = await readingOffset();
+      loadImage();
+
+      await image.evaluate((img) => img.decode());
+      await expect.poll(readingOffset).toBeCloseTo(offsetBeforeImage, 0);
+    } finally {
+      loadImage();
+    }
+  });
+
+  test('keeps the centered control reachable on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openAssistant(page, { conversation: longConversation });
+    const content = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.locator('.chat-jump-to-latest');
+    await content.evaluate((el) => { el.scrollTop = 0; });
+    await expect(jump).toBeVisible();
+    // The compact window scales in on open; measure after it settles.
+    await expect.poll(async () => (await jump.boundingBox()).width).toBeCloseTo(32, 0);
+    const contentBox = await content.boundingBox();
+    const buttonBox = await jump.boundingBox();
+    expect(buttonBox.width).toBeCloseTo(32, 0);
+    expect(buttonBox.height).toBeCloseTo(32, 0);
+    expect(buttonBox.x + buttonBox.width / 2).toBeCloseTo(contentBox.x + contentBox.width / 2, 0);
+    expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(contentBox.y + contentBox.height);
+    await jump.click();
+    await expect(jump).toBeHidden();
+  });
+
+  test('works on a DevBiz page', async ({ page }) => {
+    await openAssistant(page, { conversation: longConversation, pagePath: '/' });
+    await expect(page.locator('meta[name="githubblobpath"]')).toHaveCount(0);
+    const content = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.locator('.chat-jump-to-latest');
+    await content.evaluate((el) => { el.scrollTop = 0; });
+    await expect(jump).toBeVisible();
+    await jump.click();
+    await expect(jump).toBeHidden();
+    await expect.poll(() => content.evaluate((el) => (
+      el.scrollHeight - el.clientHeight - el.scrollTop
+    ))).toBeLessThan(2);
+  });
+
+  test('does not add a tab stop or a jump button when the cleared transcript fits', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await openAssistant(page, { conversation: longConversation });
+    const content = page.getByRole('region', { name: 'Chat messages' });
+    const jump = page.locator('.chat-jump-to-latest');
+    await content.evaluate((el) => { el.scrollTop = 0; });
+    await expect(jump).toBeVisible();
+    await page.getByRole('button', { name: 'Clear AI Assistant' }).click();
+    await page.getByRole('button', { name: 'Clear', exact: true }).click();
+    const firstSuggestion = content.getByRole('button', { name: 'What Adobe APIs and SDKs are available' });
+    await expect(firstSuggestion).toBeVisible();
+    await expect.poll(() => content.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+    await expect(jump).toBeHidden();
+    await expect(content.getByRole('group', { name: 'End of chat messages' })).toBeAttached();
+    await page.getByRole('button', { name: 'Close AI Assistant' }).focus();
+    await page.keyboard.press('Tab');
+    await expect(firstSuggestion).toBeFocused();
+  });
+});
 
 test.describe('AI Assistant dialog and compact view', () => {
   test(
