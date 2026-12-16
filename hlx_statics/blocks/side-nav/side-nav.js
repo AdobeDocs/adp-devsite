@@ -8,6 +8,7 @@ import {
   fetchSideNavHtml,
   fetchTopNavHtml,
   fetchTopButtonsNavHtml,
+  getMetadata,
   loadNavFragment,
   IS_DEV_DOCS
 } from "../../scripts/lib-helix.js";
@@ -28,8 +29,11 @@ function createNavSection(className, labelText) {
  * @param {Element} block The site-nav block element
  */
 export default async function decorate(block) {
+  const authoredUl = block.querySelector("ul");
+  let hasDevBizSideNav = false;
+
   // Hide side nav during processing to avoid visible updates
-  const sideNavContainer = document.querySelector(".side-nav-container");
+  const sideNavContainer = block.closest(".side-nav-container") || document.querySelector(".side-nav-container");
   if (sideNavContainer) {
     sideNavContainer.style.visibility = "hidden";
   }
@@ -47,12 +51,12 @@ export default async function decorate(block) {
   const mainMenuSection = createNavSection("side-nav-menu-section", "Global Navigation");
   navigationLinksContainer.append(mainMenuSection);
 
-  const navigationLinksUl = createTag("ul", {
+  let navigationLinksUl = createTag("ul", {
     class: "spectrum-SideNav spectrum-SideNav--multiLevel",
   });
   navigationLinksUl.setAttribute("aria-label", "Table of contents");
 
-  if(IS_DEV_DOCS) {
+  if (IS_DEV_DOCS) {
     // Create subpages section (only for documentation template) without visible heading text
     const subPagesSection = createTag("div", { class: "side-nav-subpages-section" });
     navigationLinksContainer.append(subPagesSection);
@@ -150,7 +154,7 @@ export default async function decorate(block) {
   productLi.innerHTML = `<a href="${setExpectedOrigin(window.location.origin, '/apis')}">Products</a>`;
   menuUl.append(productLi);
 
-  if(IS_DEV_DOCS) {
+  if (IS_DEV_DOCS) {
     const topNavHtml = await fetchTopNavHtml();
     if (topNavHtml) {
       menuUl.innerHTML += topNavHtml;
@@ -224,6 +228,26 @@ export default async function decorate(block) {
     if (sideNavHtml) {
       navigationLinksUl.innerHTML = sideNavHtml;
     }
+  } else {
+    const sideNavFragment = !authoredUl
+      ? await loadNavFragment(getMetadata("side-nav"), "side-nav")
+      : null;
+    const fragmentSubpagesUl = sideNavFragment?.querySelector(".side-nav-subpages-section > ul");
+    const sourceUl = authoredUl || fragmentSubpagesUl || sideNavFragment?.querySelector("ul");
+    if (sourceUl) {
+      hasDevBizSideNav = true;
+      const subPagesSection = createTag("div", { class: "side-nav-subpages-section" });
+      navigationLinksContainer.append(subPagesSection);
+      if (fragmentSubpagesUl) {
+        navigationLinksUl = fragmentSubpagesUl;
+      } else {
+        navigationLinksUl.innerHTML = sourceUl.innerHTML;
+        processNestedNavigation(navigationLinksUl);
+      }
+      subPagesSection.append(navigationLinksUl);
+      block.closest("main")?.classList.add("has-sidenav");
+      block.textContent = '';
+    }
   }
   block.append(navigationLinks);
 
@@ -269,8 +293,8 @@ export default async function decorate(block) {
         li.textContent = '';
         li.appendChild(label);
         li.classList.add('nav-header-label');
-        if (childUl){
-          if (!li.contains(childUl)){
+        if (childUl) {
+          if (!li.contains(childUl)) {
             li.appendChild(childUl);
           }
           childUl.classList.add("spectrum-SideNav");
@@ -408,7 +432,22 @@ export default async function decorate(block) {
     }
   }
 
-  assignLayerNumbers(navigationLinksUl);
+  if (IS_DEV_DOCS) {
+    assignLayerNumbers(navigationLinksUl);
+    restoreOpenedState();
+  } else if (hasDevBizSideNav) {
+    setCurrentPage(navigationLinksUl);
+    navigationLinksUl.querySelectorAll('a[aria-current="page"]').forEach((a) => {
+      a.closest('li')?.classList.add('is-selected');
+      const groupBtn = a.closest('ul')?.closest('li')?.querySelector(':scope > button.spectrum-SideNav-itemLink');
+      if (groupBtn?.getAttribute('aria-expanded') === 'false') {
+        groupBtn.click();
+      }
+    });
+    if (sideNavContainer) {
+      sideNavContainer.style.visibility = "visible";
+    }
+  }
 
   // Restore opened state from session storage
   function restoreOpenedState() {
@@ -430,9 +469,7 @@ export default async function decorate(block) {
     });
   }
 
-  restoreOpenedState();
-
-  const sideNav = document.querySelector(".side-nav>nav>div");
+  const sideNav = block.querySelector("nav>div");
   sideNav.addEventListener('scroll', () => {
     sessionStorage.setItem('sidenavScrollPos', sideNav.scrollTop);
   });
