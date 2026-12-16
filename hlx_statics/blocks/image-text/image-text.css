@@ -16,6 +16,7 @@ main div.image-text-wrapper>div.image-text div.wrapper-division {
 }
 
 main div.image-text-wrapper>div.image-text:not(.center)>div {
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -46,6 +47,9 @@ main div.image-text-wrapper img {
   width: 600px;
   max-width: 100%;
   height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  margin: 0 auto;
 }
 
 main div.image-text-wrapper .image-text-button-container {
@@ -84,6 +88,11 @@ main div.image-text-wrapper>.image-text.start div.wrapper-division>div>div:last-
 
 main div.image-text-wrapper>.image-text.start .image-text-button-container {
   justify-content: flex-start;
+}
+
+main div.image-text-wrapper>.image-text.start:not(.center) img,
+main div.image-text-wrapper>.image-text.start div.wrapper-division img {
+  margin: 0;
 }
 
 main div.image-text-wrapper>div.image-text.narrow {
@@ -136,6 +145,11 @@ main div.image-text-wrapper>div.image-text.narrow img {
 
   main div.image-text-wrapper>.image-text.start .image-text-button-container {
     justify-content: center;
+  }
+
+  main div.image-text-wrapper>.image-text.start:not(.center) img,
+  main div.image-text-wrapper>.image-text.start div.wrapper-division img {
+    margin: 0 auto;
   }
 
 }
