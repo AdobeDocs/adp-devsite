@@ -10,14 +10,27 @@ main div.image-text-wrapper>.image-text-wrapper {
 main div.image-text-wrapper>div.image-text:not(.center),
 main div.image-text-wrapper>div.image-text div.wrapper-division {
   display: flex;
-  gap: 100px;
+  gap: clamp(32px, 7vw, 100px);
   justify-content: center;
+  max-width: 100%;
+}
+
+main div.image-text-wrapper>div.image-text:not(.center)>div {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 main div.image-text-wrapper>div.image-text:is(.center) {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+main div.image-text-wrapper>.image-text:not(.center)>div>div:first-child,
+main div.image-text-wrapper>.image-text div.wrapper-division>div>div:first-child,
+main div.image-text-wrapper picture {
+  display: block;
+  max-width: 100%;
 }
 
 main div.image-text-wrapper>.image-text:not(.center)>div>div:last-child,
@@ -30,12 +43,19 @@ main div.image-text-wrapper>.image-text div.wrapper-division>div>div:last-child 
 }
 
 main div.image-text-wrapper img {
+  display: block;
   width: 600px;
-  height: 400px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  margin: 0 auto;
 }
 
 main div.image-text-wrapper .image-text-button-container {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 20px;
 }
 
@@ -45,12 +65,13 @@ main div.image-text-wrapper-container p {
 
 main div.image-text-wrapper div.wrapper-division>div {
   width: 50%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-main div.image-text-wrapper div.wrapper-division>div > div:last-child {
+main div.image-text-wrapper div.wrapper-division>div>div:last-child {
   width: 75%;
   text-align: center;
 }
@@ -59,14 +80,40 @@ main div.image-text-wrapper div.image-text.wide div.button-container a {
   font-size: 16px;
 }
 
-@media screen and (min-width: 320px) and (max-width: 767px) {
-  main div.image-text-wrapper img {
-    width: 350px;
-    height: auto;
-  }
+main div.image-text-wrapper>.image-text.start:not(.center)>div>div:last-child,
+main div.image-text-wrapper>.image-text.start div.wrapper-division>div>div:last-child {
+  align-items: flex-start;
+  text-align: start;
 }
 
-@media screen and (min-width: 320px) and (max-width: 1023px) {
+main div.image-text-wrapper>.image-text.start .image-text-button-container {
+  justify-content: flex-start;
+}
+
+main div.image-text-wrapper>.image-text.start:not(.center) img,
+main div.image-text-wrapper>.image-text.start div.wrapper-division img {
+  margin: 0;
+}
+
+main div.image-text-wrapper>div.image-text.narrow {
+  max-width: 1000px;
+  margin: auto;
+}
+
+main div.image-text-wrapper>div.image-text.narrow img {
+  width: 400px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+
+@media screen and (max-width: 1023px) {
+
+  main div.image-text-wrapper>div.image-text {
+    padding: 0 16px;
+    box-sizing: border-box;
+  }
 
   main div.image-text-wrapper>div.image-text:not(.center),
   main div.image-text-wrapper>div.image-text div.wrapper-division {
@@ -77,6 +124,7 @@ main div.image-text-wrapper div.image-text.wide div.button-container a {
 
   main div.image-text-wrapper>.image-text:not(.center)>div>div:last-child,
   main div.image-text-wrapper>.image-text div.wrapper-division>div>div:last-child {
+    width: 100%;
     text-align: center;
   }
 
@@ -87,6 +135,21 @@ main div.image-text-wrapper div.image-text.wide div.button-container a {
     justify-content: center;
     align-items: center;
     width: 100%;
+  }
+
+  main div.image-text-wrapper>.image-text.start:not(.center)>div>div:last-child,
+  main div.image-text-wrapper>.image-text.start div.wrapper-division>div>div:last-child {
+    align-items: center;
+    text-align: center;
+  }
+
+  main div.image-text-wrapper>.image-text.start .image-text-button-container {
+    justify-content: center;
+  }
+
+  main div.image-text-wrapper>.image-text.start:not(.center) img,
+  main div.image-text-wrapper>.image-text.start div.wrapper-division img {
+    margin: 0 auto;
   }
 
 }
