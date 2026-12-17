@@ -34,6 +34,12 @@ function parseOptions(block) {
 }
 
 export default function decorate(block) {
+  // The connector adds the full OpenAPI spec as a code-only row so search and LLMs can read it.
+  // Redocly still loads the spec from data-src, so remove that row before rendering.
+  block.querySelectorAll(':scope > div').forEach((row) => {
+    if (row.querySelector(':scope > div > pre > code')) row.remove();
+  });
+
   const { 
       src,
       width,
