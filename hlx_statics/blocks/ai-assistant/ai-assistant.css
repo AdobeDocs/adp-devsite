@@ -3,11 +3,12 @@
 /*
  * MARK: Screen-reader announcer
  * Visually-hidden live regions (role="log" + role="status") used to announce
- * completed assistant replies and the "responding…" state to screen readers.
+ * completed assistant replies, the "responding…" state, and successful copies.
  * Kept 1px (not display:none) so the regions remain in the accessibility tree
- * and can announce; decoupled from the visible transcript.
+ * and can announce.
  */
-.chat-announcer {
+.chat-announcer,
+.chat-bubble-copy-status:not([data-copy-failed]) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -748,8 +749,53 @@
             "timestamp";
         align-self: end;
         justify-items: end;
-        --bubble-background-color: #7a6afd;
+        /* Keep the white text and action labels at AA contrast. */
+        --bubble-background-color: #705de8;
         --bubble-text-color: #ffffff;
+
+        .chat-bubble-actions {
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .chat-bubble-message-body {
+            position: relative;
+            line-height: 1.5;
+
+            &[data-collapsed] {
+                overflow: clip;
+
+                > .chat-bubble-message {
+                    position: absolute;
+                    inset: 0 0 auto;
+                    opacity: 0;
+                }
+            }
+        }
+
+        > .chat-bubble-content:has(> .chat-bubble-message-body[data-collapsed]) {
+            box-sizing: border-box;
+            inline-size: 100%;
+        }
+
+        .chat-bubble-message {
+            display: flow-root;
+        }
+
+        .chat-bubble-preview {
+            max-block-size: 4lh;
+            overflow: clip;
+            white-space: pre-wrap;
+        }
+
+        :is(.chat-bubble-message, .chat-bubble-copy, .chat-bubble-disclosure):focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 1px;
+        }
+
+        .chat-bubble-copy-status {
+            font-size: 0.75rem;
+        }
     }
 
     .chat-ai-avatar {
@@ -808,7 +854,8 @@
     }
 
     .chat-bubble-copy,
-    .chat-bubble-feedback {
+    .chat-bubble-feedback,
+    .chat-bubble-disclosure {
         align-self: flex-start;
         padding: 0;
         width: 32px;
@@ -838,6 +885,24 @@
             height: 20px;
             flex-shrink: 0;
             pointer-events: none;
+        }
+    }
+
+    .chat-bubble-disclosure {
+        width: auto;
+        padding-inline: 8px;
+        gap: 2px;
+        border-radius: 16px;
+        font: inherit;
+        font-size: 0.875rem;
+        font-weight: 600;
+
+        &[hidden] {
+            display: none;
+        }
+
+        &[aria-expanded="true"] .chat-bubble-actions-icon {
+            rotate: 180deg;
         }
     }
 
