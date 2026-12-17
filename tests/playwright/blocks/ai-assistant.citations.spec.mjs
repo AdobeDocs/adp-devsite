@@ -244,6 +244,10 @@ test.describe('Keyboard navigation during a first response', () => {
     await page.keyboard.press('PageUp');
     await expect(jump).toBeVisible();
     await expect(transcript).toHaveAttribute('data-page-up-complete', 'true');
+    // Controls inside the transcript, such as the user message's Copy button,
+    // come before Jump to latest in the focus order.
+    await page.keyboard.press('Tab');
+    await expect(transcript.getByRole('button', { name: 'Copy message' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(jump).toBeFocused();
     await page.keyboard.press('Enter');
