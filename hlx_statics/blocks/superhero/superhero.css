@@ -186,8 +186,6 @@ main div.superhero-wrapper div.superhero.centered .superhero-image-container img
 main div.superhero-wrapper div.superhero.centered-xl .superhero-image-container img {
   max-width: 100%;
   max-height: 400px;
-  width: auto;
-  height: auto;
   object-fit: contain;
   display: block;
 }
