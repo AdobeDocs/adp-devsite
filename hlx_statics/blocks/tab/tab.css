@@ -173,7 +173,8 @@ main div.tab-wrapper .tab.vertical>.tabs-wrapper {
         overflow-y: auto;
         overflow-x: hidden;
         scrollbar-gutter: stable;
-        padding-right: 8px;
+        padding-right: 16px;
+        flex-shrink: 0;
     }
 }
 
