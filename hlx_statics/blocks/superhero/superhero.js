@@ -67,8 +67,22 @@ async function decorateDevBizCentered(block) {
   decorateButtons(block);
   unwrapIcons(block);
 
-  const background_div = block.querySelector(':scope div:nth-child(2)');
-  background_div?.classList.add('background-image-container');
+  const existingImageContainer = block.querySelector('.superhero-image-container');
+  const isImageOnly = block.classList.contains('image') && !block.classList.contains('full-width-background') && block.children.length === 2;
+
+  if (existingImageContainer) {
+    const background_div = Array.from(block.children).find(
+      (child, index) => index > 0 && child !== existingImageContainer,
+    );
+    background_div?.classList.add('background-image-container');
+  } else if (isImageOnly) {
+    block.children[1]?.classList.add('superhero-image-container');
+  } else {
+    const background_div = block.querySelector(':scope div:nth-child(2)');
+    background_div?.classList.add('background-image-container');
+    const image_div = block.querySelector(':scope div:nth-child(3)');
+    image_div?.classList.add('superhero-image-container');
+  }
 
   const button_div = createTag('div', { class: 'superhero-button-container' });
 
@@ -343,6 +357,7 @@ function restructureAsDevBiz(block) {
     picture.appendChild(imageContent);
     mediaInnerDiv.appendChild(picture);
     mediaDiv.appendChild(mediaInnerDiv);
+    mediaDiv.classList.add('superhero-image-container');
   }
 
   if (videoContent) {

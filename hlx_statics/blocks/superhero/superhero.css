@@ -128,9 +128,61 @@ main div.superhero-wrapper div.superhero.centered-xl.over-gradient p.button-cont
   font-size: 16px;
 }
 
+main div.superhero-wrapper div.superhero.centered:has(.superhero-image-container),
+main div.superhero-wrapper div.superhero.centered-xl:has(.superhero-image-container) {
+  height: auto !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0 0;
+  gap: 24px;
+}
+
+main div.superhero-wrapper div.superhero.centered:has(.superhero-image-container) .superhero-content,
+main div.superhero-wrapper div.superhero.centered-xl:has(.superhero-image-container) .superhero-content {
+  position: relative;
+  height: auto;
+  z-index: 1;
+}
+
+main div.superhero-wrapper div.superhero.centered:has(.superhero-image-container) .background-image-container,
+main div.superhero-wrapper div.superhero.centered-xl:has(.superhero-image-container) .background-image-container {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+main div.superhero-wrapper div.superhero.centered:has(.superhero-image-container) .background-image-container img,
+main div.superhero-wrapper div.superhero.centered-xl:has(.superhero-image-container) .background-image-container img {
+  width: 100%;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+main div.superhero-wrapper div.superhero.centered .superhero-image-container,
+main div.superhero-wrapper div.superhero.centered-xl .superhero-image-container {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  padding: 0 25%;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+main div.superhero-wrapper div.superhero.centered .superhero-image-container img,
+main div.superhero-wrapper div.superhero.centered-xl .superhero-image-container img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
 @media screen and (min-width: 768px) and (max-width: 1024px) {
   main div.superhero-wrapper div.superhero.centered .superhero-content,
-  main div.superhero-wrapper div.superhero.centered-xl .superhero-content {
+  main div.superhero-wrapper div.superhero.centered-xl .superhero-content,
+  main div.superhero-wrapper div.superhero.centered .superhero-image-container,
+  main div.superhero-wrapper div.superhero.centered-xl .superhero-image-container {
     padding: 0 32px;
   }
 
@@ -175,7 +227,9 @@ main div.superhero-wrapper div.superhero.centered-xl.over-gradient p.button-cont
   }
 
   main div.superhero-wrapper div.superhero.centered .superhero-content,
-  main div.superhero-wrapper div.superhero.centered-xl .superhero-content {
+  main div.superhero-wrapper div.superhero.centered-xl .superhero-content,
+  main div.superhero-wrapper div.superhero.centered .superhero-image-container,
+  main div.superhero-wrapper div.superhero.centered-xl .superhero-image-container {
     padding: 0 32px;
   }
 }
