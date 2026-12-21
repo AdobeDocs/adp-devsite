@@ -186,6 +186,10 @@ main.dev-docs div.tab-wrapper .tab.vertical>.content-wrapper {
     width: auto;
 }
 
+main div.tab-wrapper .tab.vertical .tab-button {
+    text-align: left;
+}
+
 main.dev-docs div.tab-wrapper .tab.vertical .tab-button {
     width: 100%;
     height: auto;
@@ -368,7 +372,11 @@ main.dev-docs div.tab-wrapper .tab.vertical.background-color-navy>.content-wrapp
         border-right: none;
     }
 
-    main.dev-docs div.tab-wrapper .tab.vertical .tab-button {
+    main div.tab-wrapper .tab.vertical .tab-button {
+    text-align: left;
+}
+
+main.dev-docs div.tab-wrapper .tab.vertical .tab-button {
         width: auto;
         min-height: unset;
         white-space: nowrap;
