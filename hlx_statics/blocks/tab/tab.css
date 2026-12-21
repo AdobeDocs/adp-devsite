@@ -171,6 +171,7 @@ main div.tab-wrapper .tab.vertical>.tabs-wrapper {
     main div.tab-wrapper .tab.vertical>.tabs-wrapper {
         max-height: 900px;
         overflow-y: auto;
+        overflow-x: hidden;
     }
 }
 
