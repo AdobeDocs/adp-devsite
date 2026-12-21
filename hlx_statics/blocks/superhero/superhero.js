@@ -78,10 +78,8 @@ async function decorateDevBizCentered(block) {
   } else if (isImageOnly) {
     block.children[1]?.classList.add('superhero-image-container');
   } else {
-    const background_div = block.querySelector(':scope div:nth-child(2)');
-    background_div?.classList.add('background-image-container');
-    const image_div = block.querySelector(':scope div:nth-child(3)');
-    image_div?.classList.add('superhero-image-container');
+    block.children[1]?.classList.add('background-image-container');
+    block.children[2]?.classList.add('superhero-image-container');
   }
 
   const button_div = createTag('div', { class: 'superhero-button-container' });
