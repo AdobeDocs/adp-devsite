@@ -646,7 +646,7 @@ test.describe('Superhero reference', () => {
         wrapper.appendChild(block);
         main.appendChild(wrapper);
         document.body.appendChild(main);
-        decorate(block);
+        await decorate(block);
         return {
           row1: block.children[1]?.className,
           row2: block.children[2]?.className,
@@ -672,7 +672,7 @@ test.describe('Superhero reference', () => {
         wrapper.appendChild(block);
         main.appendChild(wrapper);
         document.body.appendChild(main);
-        decorate(block);
+        await decorate(block);
         return block.children[1]?.className;
       });
       expect(row1Class).toContain('superhero-image-container');
@@ -696,7 +696,7 @@ test.describe('Superhero reference', () => {
         wrapper.appendChild(block);
         main.appendChild(wrapper);
         document.body.appendChild(main);
-        decorate(block);
+        await decorate(block);
         return Boolean(block.querySelector('.superhero-image-container'));
       });
       expect(hasImageContainer).toBe(true);
