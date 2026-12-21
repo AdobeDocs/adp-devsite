@@ -691,7 +691,7 @@ test.describe('Superhero reference', () => {
         wrapper.className = 'superhero-wrapper';
         const block = document.createElement('div');
         block.className = 'superhero centered';
-        block.setAttribute('data-slots', 'heading, text, background, image');
+        block.setAttribute('data-slots', 'heading, text, fullWidthBackground, image');
         block.innerHTML = `
           <div>
             <div><h1>Heading</h1></div>
