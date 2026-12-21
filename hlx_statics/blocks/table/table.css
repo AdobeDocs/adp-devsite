@@ -292,3 +292,46 @@ main div.table-wrapper .spectrum-Table-cell {
   background-color: transparent;
   color: rgb(75, 75, 75);
 }
+
+main div.table-wrapper .table.block-example table {
+  table-layout: fixed;
+  border: 1px solid #c1c3c8;
+  background-color: #fff;
+}
+
+main div.table-wrapper .table.block-example table .spectrum-Table-headCell,
+main div.table-wrapper .table.block-example table .spectrum-Table-body .spectrum-Table-row .spectrum-Table-cell {
+  padding: 12px;
+  border: 1px solid #c1c3c8;
+  border-radius: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: #353841;
+  overflow-wrap: anywhere;
+}
+
+main div.table-wrapper .table.block-example table .spectrum-Table-headCell {
+  text-align: center;
+  text-transform: none;
+  font-weight: 700;
+  background-color: #edeef3;
+}
+
+main div.table-wrapper .table.block-example table .spectrum-Table-cell {
+  vertical-align: middle;
+}
+
+main div.table-wrapper .table.block-example table .spectrum-Table-row {
+  cursor: default;
+  background-color: transparent;
+}
+
+main div.table-wrapper .table.block-example table td em {
+  color: #555962;
+}
+
+main div.table-wrapper .table.block-example table th p,
+main div.table-wrapper .table.block-example table td p {
+  margin: 0;
+}
