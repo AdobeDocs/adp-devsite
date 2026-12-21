@@ -355,6 +355,8 @@ function restructureAsDevBiz(block) {
     picture.appendChild(imageContent);
     mediaInnerDiv.appendChild(picture);
     mediaDiv.appendChild(mediaInnerDiv);
+    // Centered variants treat a lone image slot as a legacy full-bleed background;
+    // only mark it as a foreground image container when backgroundContent is also present.
     if (!hasAnyClass(block, [VARIANTS.centered, VARIANTS.centeredXL]) || backgroundContent) {
       mediaDiv.classList.add('superhero-image-container');
     }
