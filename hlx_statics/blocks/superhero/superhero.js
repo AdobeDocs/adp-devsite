@@ -355,7 +355,9 @@ function restructureAsDevBiz(block) {
     picture.appendChild(imageContent);
     mediaInnerDiv.appendChild(picture);
     mediaDiv.appendChild(mediaInnerDiv);
-    mediaDiv.classList.add('superhero-image-container');
+    if (!hasAnyClass(block, [VARIANTS.centered, VARIANTS.centeredXL]) || backgroundContent) {
+      mediaDiv.classList.add('superhero-image-container');
+    }
   }
 
   if (videoContent) {
