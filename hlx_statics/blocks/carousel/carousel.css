@@ -189,6 +189,10 @@ main div.carousel-wrapper div.carousel .carousel-circle-div {
   gap: 8px;
 }
 
+main div.carousel-wrapper div.carousel .carousel-circle-div:has(> .carousel-circle:only-child) {
+  display: none;
+}
+
 main div.carousel-wrapper div.carousel .carousel-circle {
   background-color: #c6c6c6;
   border: none;
