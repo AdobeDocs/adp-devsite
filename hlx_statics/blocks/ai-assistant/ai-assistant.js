@@ -5,10 +5,12 @@ import {
 } from "../../scripts/lib-adobeio.js";
 
 import {
+  jumpToLatest,
   onUserScroll,
   restoreChatHistory,
   toggleChatWindow,
   toggleChatWindowView,
+  updateChatScrollControls,
 } from "./ai-assistant_chat-controller.js";
 import {
   createClearDialog,
@@ -111,15 +113,58 @@ export default async function decorate(block) {
   ELEMENTS.CHAT_WINDOW = chatWindow;
 
   chatWindow.appendChild(createChatWindowHeader());
+  const contentWrapper = createTag('div', { class: 'chat-window-content-wrapper' });
   const content = createTag("div", {
     class: "chat-window-content",
     role: "region",
     "aria-label": CHAT_WINDOW_CONTENT_LABEL,
+    tabindex: '-1',
   });
   ELEMENTS.CHAT_WINDOW_CONTENT = content;
-  content.appendChild(createSuggestedQuestionsSection());
-  chatWindow.appendChild(content);
+  // Keep the focus target after the transcript controls and outside the rewritten replies.
+  const transcriptEnd = createTag('div', {
+    class: 'chat-transcript-end',
+    role: 'group',
+    'aria-label': 'End of chat messages',
+    tabindex: '-1',
+  });
+  ELEMENTS.CHAT_TRANSCRIPT_END = transcriptEnd;
+  content.append(createSuggestedQuestionsSection(), transcriptEnd);
+  const jumpButton = /** @type {HTMLButtonElement} */ (createTag('button', {
+    class: 'chat-jump-to-latest',
+    type: 'button',
+    'aria-label': 'Jump to latest',
+    'daa-ll': 'DevsiteAI Assistant:Jump to latest',
+  }));
+  jumpButton.hidden = true;
+  jumpButton.appendChild(createTag('span', {
+    class: 'chat-jump-icon',
+    'aria-hidden': 'true',
+  }));
+  ELEMENTS.CHAT_JUMP_TO_LATEST = jumpButton;
+  contentWrapper.append(content, jumpButton);
+  chatWindow.appendChild(contentWrapper);
   chatWindow.appendChild(createInputSection());
+
+  // Scroll events alone do not cover reflow, restored messages, or streaming
+  // content growing while the user is reading an earlier message.
+  const resizeObserver = new ResizeObserver(updateChatScrollControls);
+  resizeObserver.observe(content, { box: 'border-box' });
+  let observedChildren = new Set();
+  const observeContentChildren = () => {
+    const children = new Set(content.children);
+    observedChildren.forEach((child) => {
+      if (!children.has(child)) resizeObserver.unobserve(child);
+    });
+    children.forEach((child) => {
+      if (!observedChildren.has(child)) resizeObserver.observe(child, { box: 'border-box' });
+    });
+    observedChildren = children;
+    updateChatScrollControls();
+  };
+  new MutationObserver(observeContentChildren).observe(content, { childList: true });
+  observeContentChildren();
+  jumpButton.addEventListener('click', jumpToLatest);
 
   panel.appendChild(createChatButton());
   panel.appendChild(chatWindow);
