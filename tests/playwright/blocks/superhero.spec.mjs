@@ -633,6 +633,7 @@ test.describe('Superhero reference', () => {
       await page.goto(basePath, { waitUntil: 'domcontentloaded' });
       const classes = await page.evaluate(async () => {
         const { default: decorate } = await import('/hlx_statics/blocks/superhero/superhero.js');
+        document.body.innerHTML = '';
         const main = document.createElement('main');
         const wrapper = document.createElement('div');
         wrapper.className = 'superhero-wrapper';
@@ -660,6 +661,7 @@ test.describe('Superhero reference', () => {
       await page.goto(basePath, { waitUntil: 'domcontentloaded' });
       const row1Class = await page.evaluate(async () => {
         const { default: decorate } = await import('/hlx_statics/blocks/superhero/superhero.js');
+        document.body.innerHTML = '';
         const main = document.createElement('main');
         const wrapper = document.createElement('div');
         wrapper.className = 'superhero-wrapper';
@@ -682,16 +684,21 @@ test.describe('Superhero reference', () => {
       await page.goto(basePath, { waitUntil: 'domcontentloaded' });
       const hasImageContainer = await page.evaluate(async () => {
         const { default: decorate } = await import('/hlx_statics/blocks/superhero/superhero.js');
+        document.body.innerHTML = '';
         const main = document.createElement('main');
         main.className = 'dev-docs';
         const wrapper = document.createElement('div');
         wrapper.className = 'superhero-wrapper';
         const block = document.createElement('div');
         block.className = 'superhero centered';
+        block.setAttribute('data-slots', 'heading, text, background, image');
         block.innerHTML = `
-          <div><div data-valign="middle"><h1>Heading</h1><p>Body</p></div></div>
-          <div><div data-valign="middle"><picture><img src="bg.png" alt="bg"></picture></div></div>
-          <div><div data-valign="middle"><picture><img src="fg.png" alt="fg"></picture></div></div>
+          <div>
+            <div><h1>Heading</h1></div>
+            <div><p>Body</p></div>
+            <div><picture><img src="bg.png" alt="bg"></picture></div>
+            <div><picture><img src="fg.png" alt="fg"></picture></div>
+          </div>
         `;
         wrapper.appendChild(block);
         main.appendChild(wrapper);
