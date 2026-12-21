@@ -260,6 +260,9 @@ export default async function decorate(block) {
 
         tabButton.classList.add('active');
         contentDiv.classList.add('active');
+        if (block.classList.contains('vertical')) {
+          tabButton.scrollIntoView({ block: 'nearest' });
+        }
       });
 
       tabsWrapper.appendChild(tabButton);

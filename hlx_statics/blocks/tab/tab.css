@@ -167,6 +167,13 @@ main div.tab-wrapper .tab.vertical>.tabs-wrapper {
     flex-direction: column;
 }
 
+@media only screen and (min-width: 861px) {
+    main div.tab-wrapper .tab.vertical>.tabs-wrapper {
+        max-height: 900px;
+        overflow-y: auto;
+    }
+}
+
 main.dev-docs div.tab-wrapper .tab.vertical>.tabs-wrapper {
     width: 240px;
     min-width: 180px;
