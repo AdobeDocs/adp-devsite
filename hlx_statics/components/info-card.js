@@ -234,7 +234,10 @@ export default async function decorateInfoCard(block, options = {}) {
   [...block.children].forEach((row) => {
     const li = document.createElement('li');
     const videoSource = isVideoCard ? parseVideoSource(row) : null;
-    const cardHref = [...row.querySelectorAll('a[href]')].find((l) => l !== videoSource?.anchor)?.href;
+    const heading = row.querySelector('h1, h2, h3, h4, h5, h6');
+    const nonVideoLinks = [...row.querySelectorAll('a[href]')].filter((l) => l !== videoSource?.anchor);
+    const cardLink = heading ? heading.querySelector('a[href]') : nonVideoLinks[0];
+    const cardHref = cardLink?.href;
     const card = createTag(cardHref ? 'a' : 'div', cardHref ? { href: cardHref } : {});
 
     const image = row.querySelector('img') || row.querySelector('picture img');
@@ -263,10 +266,9 @@ export default async function decorateInfoCard(block, options = {}) {
 
     const textDiv = createTag('div', { class: 'cards-card-body' });
 
-    const headingElement = row.querySelector('h1, h2, h3, h4, h5, h6') || row.querySelector('a');
+    const headingElement = heading || cardLink;
     if (headingElement) {
-      const anchorHref = row.querySelector('a');
-      if (anchorHref) {
+      if (cardLink) {
         const h3 = document.createElement('h3');
         h3.classList.add('spectrum-Heading', 'spectrum-Heading--sizeS', 'card-heading');
         h3.textContent = headingElement.textContent.trim();
