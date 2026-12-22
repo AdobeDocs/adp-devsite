@@ -37,7 +37,17 @@ export default async function decorate(block) {
   }
   table.append(tbody);
 
-  [...block.children].forEach((child, i) => {
+  const nested = block.classList.contains('merged-cells')
+    && block.children.length === 1
+    && block.firstElementChild.children.length === 1
+    ? block.querySelector(':scope > div > div > table') : null;
+  const unwrap = nested && [...nested.parentElement.childNodes].every((node) => (
+    node === nested || node.nodeType === Node.COMMENT_NODE
+    || (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())
+  ));
+  const rows = unwrap ? [...nested.rows] : [...block.children];
+
+  rows.forEach((child, i) => {
     const isHeader = hasHeader && i === 0;
     const row = document.createElement('tr');
 
@@ -54,11 +64,14 @@ export default async function decorate(block) {
       // Replace HTML entities for <br/> tags
       const cellContent = col.innerHTML.replace(/&lt;br\/&gt;/g, '<br/>');
       cell.innerHTML = cellContent;
+      if (unwrap) {
+        if (col.colSpan > 1) cell.colSpan = col.colSpan;
+        if (!isHeader && col.rowSpan > 1) cell.rowSpan = col.rowSpan;
+      }
       row.append(cell);
     });
   });
 
   block.innerHTML = '';
   block.append(table);
-
 }

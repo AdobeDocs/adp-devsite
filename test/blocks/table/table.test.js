@@ -1,3 +1,4 @@
+/* global describe, it */
 
 import { readFile } from '@web/test-runner-commands';
 import { expect } from '@esm-bundle/chai';
@@ -75,6 +76,46 @@ describe('Table block', () => {
       bodyCells.forEach(cell => {
         expect(cell.classList.contains('spectrum-Table-cell')).to.be.true;
       });
+    });
+  });
+
+  describe('Merged cells', () => {
+    async function loadMergedCellsTable(markup) {
+      const wrapper = document.createElement('div');
+      wrapper.innerHTML = `<div class="table merged-cells">${markup}</div>`;
+      const block = wrapper.firstElementChild;
+      decorateBlock(block);
+      await loadBlock(block);
+      return block;
+    }
+
+    it('preserves table code and still reads block metadata', async () => {
+      const block = await loadMergedCellsTable(`
+        <div><div><pre><code>data-example=metadata</code></pre></div></div>
+        <div><div><table>
+          <thead><tr><th>Name</th><th>Details</th></tr></thead>
+          <tbody>
+            <tr><td rowspan="2"><code>data-visible</code></td><td>First</td></tr>
+            <tr><td>Second</td></tr>
+          </tbody>
+        </table></div></div>
+      `);
+
+      const table = block.querySelector(':scope > table');
+      expect(table.tBodies[0].rows).to.have.lengthOf(2);
+      expect(table.querySelector('td[rowspan="2"] code')?.textContent).to.equal('data-visible');
+      expect(block.getAttribute('data-example')).to.equal('metadata');
+    });
+
+    it('keeps nested tables in place when their cell contains other content', async () => {
+      const table = '<table><tbody><tr><td>Nested</td></tr></tbody></table>';
+      const paragraph = await loadMergedCellsTable(`<div><div><p>Before</p>${table}</div></div>`);
+      const text = await loadMergedCellsTable(`<div><div>${table}After</div></div>`);
+
+      expect(paragraph.querySelector('th > p')?.textContent).to.equal('Before');
+      expect(paragraph.querySelector('th > table')?.textContent).to.equal('Nested');
+      expect(text.querySelector('th')?.textContent).to.equal('NestedAfter');
+      expect(text.querySelector('th > table')?.textContent).to.equal('Nested');
     });
   });
 

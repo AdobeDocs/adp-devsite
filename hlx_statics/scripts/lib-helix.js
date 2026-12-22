@@ -1057,7 +1057,9 @@ window.copyMarkdownContent = async function (btn, event) {
 function parseAttribute(block) {
   const codeTags = block.querySelectorAll('code');
   const ATTRIBUTE_PREFIX = 'data-';
+  const hasMergedCells = block.dataset.blockName === 'table' && block.classList.contains('merged-cells');
   codeTags.forEach(codeTag => {
+    if (hasMergedCells && codeTag.closest('table')) return;
     const dataContent = codeTag?.textContent?.trim();
     if (dataContent.startsWith(ATTRIBUTE_PREFIX)) {
       const [key, value] = dataContent.split('=').map(part => part.trim());
