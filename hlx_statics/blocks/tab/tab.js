@@ -237,7 +237,6 @@ export default async function decorate(block) {
             const twoup = up.parentElement;
             if (up.childNodes.length === 1 && twoup.childNodes.length === 1) {
               a.innerHTML = `<span class="spectrum-Button-label">${a.innerHTML}</span>`;
-              a.tabIndex = 0;
               a.className = 'spectrum-Button spectrum-Button--fill spectrum-Button--accent spectrum-Button--sizeM';
               twoup.replaceChild(a, up);
             }
@@ -260,8 +259,14 @@ export default async function decorate(block) {
 
         tabButton.classList.add('active');
         contentDiv.classList.add('active');
-        if (block.classList.contains('vertical')) {
-          tabButton.scrollIntoView({ block: 'nearest' });
+        if (block.classList.contains('vertical') && tabsWrapper.scrollHeight > tabsWrapper.clientHeight) {
+          const buttonTop = tabButton.offsetTop;
+          const buttonBottom = buttonTop + tabButton.offsetHeight;
+          if (buttonTop < tabsWrapper.scrollTop) {
+            tabsWrapper.scrollTop = buttonTop;
+          } else if (buttonBottom > tabsWrapper.scrollTop + tabsWrapper.clientHeight) {
+            tabsWrapper.scrollTop = buttonBottom - tabsWrapper.clientHeight;
+          }
         }
       });
 

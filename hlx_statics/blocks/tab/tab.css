@@ -169,6 +169,7 @@ main div.tab-wrapper .tab.vertical>.tabs-wrapper {
 
 main div.tab-wrapper .tab.vertical .tab-button {
     text-align: left;
+    flex-shrink: 0;
 }
 
 @media only screen and (min-width: 861px) {
@@ -176,8 +177,6 @@ main div.tab-wrapper .tab.vertical .tab-button {
         max-height: 900px;
         overflow-y: auto;
         overflow-x: hidden;
-        scrollbar-gutter: stable;
-        padding-right: 16px;
         flex-shrink: 0;
         scrollbar-width: thin;
         scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
