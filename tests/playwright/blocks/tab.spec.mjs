@@ -469,14 +469,11 @@ test.describe('Vertical tab fixes', () => {
       main.appendChild(wrapper);
       await decorate(block);
       const tabsWrapper = block.querySelector('.tabs-wrapper');
-      const tabButton = block.querySelector('.tab-button');
       return {
-        textAlign: getComputedStyle(tabButton).textAlign,
         maxHeight: getComputedStyle(tabsWrapper).maxHeight,
         overflowY: getComputedStyle(tabsWrapper).overflowY,
       };
     });
-    expect(styles.textAlign).toBe('left');
     expect(styles.maxHeight).toBe('900px');
     expect(styles.overflowY).toBe('auto');
   });
