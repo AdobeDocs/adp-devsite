@@ -167,6 +167,10 @@ main div.tab-wrapper .tab.vertical>.tabs-wrapper {
     flex-direction: column;
 }
 
+main div.tab-wrapper .tab.vertical .tab-button {
+    text-align: left;
+}
+
 @media only screen and (min-width: 861px) {
     main div.tab-wrapper .tab.vertical>.tabs-wrapper {
         max-height: 900px;
@@ -406,11 +410,7 @@ main.dev-docs div.tab-wrapper .tab.vertical.background-color-navy>.content-wrapp
         border-right: none;
     }
 
-    main div.tab-wrapper .tab.vertical .tab-button {
-    text-align: left;
-}
-
-main.dev-docs div.tab-wrapper .tab.vertical .tab-button {
+    main.dev-docs div.tab-wrapper .tab.vertical .tab-button {
         width: auto;
         min-height: unset;
         white-space: nowrap;
