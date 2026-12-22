@@ -451,7 +451,8 @@ test.describe('Vertical tab fixes', () => {
 
   test('left-justifies vertical tab button labels and caps desktop list height', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(devBizPath, { waitUntil: 'domcontentloaded' });
+    await page.goto(devBizPath, { waitUntil: 'load' });
+    await page.locator('main .tab.block').first().waitFor();
     const styles = await page.evaluate(async () => {
       const { default: decorate } = await import('/hlx_statics/blocks/tab/tab.js');
       const main = document.querySelector('main') || document.body;
