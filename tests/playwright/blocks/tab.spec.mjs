@@ -415,3 +415,69 @@ test.describe('Tab DevBiz reference', () => {
     });
   }
 });
+
+test.describe('Vertical tab fixes', () => {
+  test('renders bolded standalone links as filled buttons and keeps plain links plain', async ({ page }) => {
+    await page.goto(devBizPath, { waitUntil: 'domcontentloaded' });
+    const result = await page.evaluate(async () => {
+      const { default: decorate } = await import('/hlx_statics/blocks/tab/tab.js');
+      const wrapper = document.createElement('div');
+      wrapper.className = 'tab-wrapper';
+      const block = document.createElement('div');
+      block.className = 'tab vertical';
+      block.innerHTML = `
+        <div>
+          <div><strong>Tab 1</strong></div>
+          <div>
+            <p><strong><a href="https://example.com/bold">See documentation</a></strong></p>
+            <p><a href="https://example.com/plain">Plain link</a></p>
+          </div>
+        </div>
+      `;
+      wrapper.appendChild(block);
+      document.body.appendChild(wrapper);
+      await decorate(block);
+      const boldLink = block.querySelector('a[href="https://example.com/bold"]');
+      const plainLink = block.querySelector('a[href="https://example.com/plain"]');
+      return {
+        boldClass: boldLink?.className || '',
+        plainClass: plainLink?.className || '',
+      };
+    });
+    expect(result.boldClass).toContain('spectrum-Button--fill');
+    expect(result.boldClass).toContain('spectrum-Button--accent');
+    expect(result.plainClass).not.toContain('spectrum-Button');
+  });
+
+  test('left-justifies vertical tab button labels and caps desktop list height', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(devBizPath, { waitUntil: 'domcontentloaded' });
+    const styles = await page.evaluate(async () => {
+      const { default: decorate } = await import('/hlx_statics/blocks/tab/tab.js');
+      const main = document.querySelector('main') || document.body;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'tab-wrapper';
+      const block = document.createElement('div');
+      block.className = 'tab vertical';
+      block.innerHTML = `
+        <div>
+          <div><strong>A very long vertical tab label that wraps</strong></div>
+          <div><p>Content</p></div>
+        </div>
+      `;
+      wrapper.appendChild(block);
+      main.appendChild(wrapper);
+      await decorate(block);
+      const tabsWrapper = block.querySelector('.tabs-wrapper');
+      const tabButton = block.querySelector('.tab-button');
+      return {
+        textAlign: getComputedStyle(tabButton).textAlign,
+        maxHeight: getComputedStyle(tabsWrapper).maxHeight,
+        overflowY: getComputedStyle(tabsWrapper).overflowY,
+      };
+    });
+    expect(styles.textAlign).toBe('left');
+    expect(styles.maxHeight).toBe('900px');
+    expect(styles.overflowY).toBe('auto');
+  });
+});
