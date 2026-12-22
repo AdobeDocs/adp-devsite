@@ -1,4 +1,9 @@
-import { createTag, removeEmptyPTags, decorateButtons } from '../scripts/lib-adobeio.js';
+import {
+  checkExternalLink,
+  createTag,
+  removeEmptyPTags,
+  decorateButtons,
+} from '../scripts/lib-adobeio.js';
 import {
   createOptimizedPicture,
   getMetadata,
@@ -304,4 +309,6 @@ export default async function decorateInfoCard(block, options = {}) {
   if (block.classList.contains('primarybutton')) {
     block.appendChild(containerParent);
   }
+
+  checkExternalLink(block);
 }
