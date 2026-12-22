@@ -1,0 +1,9 @@
+main .canvascode pre,
+main .canvastext pre {
+  overflow: auto;
+  margin: 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: #242424;
+  color: white;
+}

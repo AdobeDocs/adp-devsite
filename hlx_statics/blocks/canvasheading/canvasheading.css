@@ -1,0 +1,13 @@
+main .canvasheading h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  margin: 0 0 28px;
+}
+
+main .canvasheading h2 {
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
