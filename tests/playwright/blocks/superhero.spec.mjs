@@ -627,4 +627,86 @@ test.describe('Superhero reference', () => {
       });
     });
   });
+
+  test.describe('Image container decoration', () => {
+    test('marks DevBiz third-row image as foreground and second-row as background', async ({ page }) => {
+      await page.goto(basePath, { waitUntil: 'domcontentloaded' });
+      const classes = await page.evaluate(async () => {
+        const { default: decorate } = await import('/hlx_statics/blocks/superhero/superhero.js');
+        document.body.innerHTML = '';
+        const main = document.createElement('main');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'superhero-wrapper';
+        const block = document.createElement('div');
+        block.className = 'superhero centered';
+        block.innerHTML = `
+          <div><div><h1>Heading</h1><p>Body</p></div></div>
+          <div><div><picture><img src="bg.png" alt="bg"></picture></div></div>
+          <div><div><picture><img src="fg.png" alt="fg"></picture></div></div>
+        `;
+        wrapper.appendChild(block);
+        main.appendChild(wrapper);
+        document.body.appendChild(main);
+        await decorate(block);
+        return {
+          row1: block.children[1]?.className,
+          row2: block.children[2]?.className,
+        };
+      });
+      expect(classes.row1).toContain('background-image-container');
+      expect(classes.row2).toContain('superhero-image-container');
+    });
+
+    test('marks DevBiz two-row image modifier as foreground', async ({ page }) => {
+      await page.goto(basePath, { waitUntil: 'domcontentloaded' });
+      const row1Class = await page.evaluate(async () => {
+        const { default: decorate } = await import('/hlx_statics/blocks/superhero/superhero.js');
+        document.body.innerHTML = '';
+        const main = document.createElement('main');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'superhero-wrapper';
+        const block = document.createElement('div');
+        block.className = 'superhero centered image';
+        block.innerHTML = `
+          <div><div><h1>Heading</h1><p>Body</p></div></div>
+          <div><div><picture><img src="fg.png" alt="fg"></picture></div></div>
+        `;
+        wrapper.appendChild(block);
+        main.appendChild(wrapper);
+        document.body.appendChild(main);
+        await decorate(block);
+        return block.children[1]?.className;
+      });
+      expect(row1Class).toContain('superhero-image-container');
+    });
+
+    test('marks DevDocs centered foreground image when background slot is also present', async ({ page }) => {
+      await page.goto(basePath, { waitUntil: 'domcontentloaded' });
+      const hasImageContainer = await page.evaluate(async () => {
+        const { default: decorate } = await import('/hlx_statics/blocks/superhero/superhero.js');
+        document.body.innerHTML = '';
+        const main = document.createElement('main');
+        main.className = 'dev-docs';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'superhero-wrapper';
+        const block = document.createElement('div');
+        block.className = 'superhero centered';
+        block.setAttribute('data-slots', 'heading, text, fullWidthBackground, image');
+        block.innerHTML = `
+          <div>
+            <div><h1>Heading</h1></div>
+            <div><p>Body</p></div>
+            <div><picture><img src="bg.png" alt="bg"></picture></div>
+            <div><picture><img src="fg.png" alt="fg"></picture></div>
+          </div>
+        `;
+        wrapper.appendChild(block);
+        main.appendChild(wrapper);
+        document.body.appendChild(main);
+        await decorate(block);
+        return Boolean(block.querySelector('.superhero-image-container'));
+      });
+      expect(hasImageContainer).toBe(true);
+    });
+  });
 });
