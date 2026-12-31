@@ -235,7 +235,12 @@ export default async function decorate(block) {
           contentDiv.querySelectorAll('p > strong > a').forEach((a) => {
             const up = a.parentElement;
             const twoup = up.parentElement;
-            if (up.childNodes.length === 1 && twoup.childNodes.length === 1) {
+            const isStandaloneInParagraph = Array.from(twoup.childNodes).every((node) => (
+              (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())
+              || node.tagName === 'STRONG'
+              || (node.tagName === 'A' && node.classList.contains('spectrum-Button'))
+            ));
+            if (up.childNodes.length === 1 && isStandaloneInParagraph) {
               a.innerHTML = `<span class="spectrum-Button-label">${a.innerHTML}</span>`;
               a.className = 'spectrum-Button spectrum-Button--fill spectrum-Button--accent spectrum-Button--sizeM';
               twoup.replaceChild(a, up);
