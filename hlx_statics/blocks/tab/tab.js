@@ -232,13 +232,29 @@ export default async function decorate(block) {
         });
       } else {
         if (block.classList.contains('vertical')) {
-          contentDiv.querySelectorAll('p > strong > a').forEach((a) => {
-            const up = a.parentElement;
-            const twoup = up.parentElement;
-            if (up.childNodes.length === 1 && twoup.childNodes.length === 1) {
-              a.innerHTML = `<span class="spectrum-Button-label">${a.innerHTML}</span>`;
+          const isAllowedParagraphNode = (node) => (
+            (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())
+            || node.tagName === 'STRONG'
+            || node.tagName === 'A'
+            || node.tagName === 'BR'
+          );
+
+          contentDiv.querySelectorAll('p > strong > a, p > a > strong').forEach((el) => {
+            const isStrongWrappingLink = el.tagName === 'A';
+            const a = isStrongWrappingLink ? el : el.parentElement;
+            const p = isStrongWrappingLink ? el.parentElement.parentElement : el.parentElement.parentElement;
+            const isStandaloneInParagraph = Array.from(p.childNodes).every(isAllowedParagraphNode);
+
+            if (isStrongWrappingLink) {
+              const strong = el.parentElement;
+              if (strong.childNodes.length === 1 && isStandaloneInParagraph) {
+                a.innerHTML = `<span class="spectrum-Button-label">${a.innerHTML}</span>`;
+                a.className = 'spectrum-Button spectrum-Button--fill spectrum-Button--accent spectrum-Button--sizeM';
+                p.replaceChild(a, strong);
+              }
+            } else if (a.childNodes.length === 1 && isStandaloneInParagraph) {
+              a.innerHTML = `<span class="spectrum-Button-label">${el.innerHTML}</span>`;
               a.className = 'spectrum-Button spectrum-Button--fill spectrum-Button--accent spectrum-Button--sizeM';
-              twoup.replaceChild(a, up);
             }
           });
         }
