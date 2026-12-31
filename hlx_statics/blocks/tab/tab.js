@@ -236,6 +236,7 @@ export default async function decorate(block) {
             (node.nodeType === Node.TEXT_NODE && !node.textContent.trim())
             || node.tagName === 'STRONG'
             || node.tagName === 'A'
+            || node.tagName === 'BR'
           );
 
           contentDiv.querySelectorAll('p > strong > a, p > a > strong').forEach((el) => {
