@@ -159,8 +159,9 @@ export async function fetchSideNavHtml() {
  * @param {string} [navOverride] An explicit fragment path to try first (e.g. cfg.nav)
  * @returns {Promise<HTMLElement>} The resolved nav fragment
  */
-export async function loadNavFragment(navOverride) {
-  const navPaths = getFranklinSubfolders(window.location.origin, 'nav');
+export async function loadNavFragment(navOverride, suffix = 'nav') {
+  const navPaths = getFranklinSubfolders(window.location.origin, suffix);
+  if (suffix !== 'nav') navPaths.pop();
   let fragment = navOverride ? await loadFragment(navOverride) : null;
   for (let i = 0; i < navPaths.length && fragment == null; i += 1) {
     // eslint-disable-next-line no-await-in-loop
