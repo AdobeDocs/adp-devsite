@@ -10,6 +10,9 @@ import {
   CHAT_BUBBLE_AI_LABEL,
   CHAT_BUBBLE_USER_LABEL,
 } from "./ai-assistant_constants.js";
+import { createUserMessagePreview } from "./ai-assistant_user-message-preview.js";
+
+const COPY_MESSAGE_LABEL = "Copy message";
 
 export class ChatBubble {
   /** Incrementing id so each bubble's speaker label has a unique DOM id for aria-labelledby. */
@@ -29,6 +32,7 @@ export class ChatBubble {
    * @param {import('./ai-assistant_chat-history.js').ChatMessage['feedback']} [options.feedback]
    * @param {import('./ai-assistant_chat-history.js').ChatMessage['references']} [options.references]
    * @param {import('./ai-assistant_chat-history.js').ChatMessage['citations']} [options.citations]
+   * @param {(target: HTMLElement, expanded: boolean) => void} [options.onUserMessageToggle]
    */
   constructor({
     content,
@@ -39,6 +43,7 @@ export class ChatBubble {
     feedback,
     references,
     citations,
+    onUserMessageToggle,
   }) {
     this.content = content;
     this.source = source;
@@ -52,7 +57,7 @@ export class ChatBubble {
     this._actionsContainer = null;
     this._speakerLabelId = `chat-bubble-speaker-${ChatBubble.#labelCounter++}`;
     /** @type {HTMLElement} */
-    this.element = this.#_init();
+    this.element = this.#_init(onUserMessageToggle);
     if (this.source === "ai") {
       // Restore the finalized presentation before actions and code decoration.
       // No metadata means legacy Sources-only rendering, with no inference.
@@ -72,8 +77,9 @@ export class ChatBubble {
 
   /**
    * Creates the DOM element
+   * @param {(target: HTMLElement, expanded: boolean) => void} [onUserMessageToggle]
    */
-  #_init() {
+  #_init(onUserMessageToggle) {
     const bubble = createTag("div", {
       class: "chat-bubble",
       role: "article",
@@ -100,10 +106,17 @@ export class ChatBubble {
       bubble.style.marginTop = "12px";
     }
 
-    this.#_renderContent(contentElement);
+    if (this.source === "user") {
+      const message = createTag("div", { class: "chat-bubble-message" });
+      this.#_renderContent(message);
+      const actions = this.#_createUserActions();
+      const body = createUserMessagePreview(message, actions, `${this._speakerLabelId}-message`, onUserMessageToggle);
+      contentElement.append(body, actions);
+    } else {
+      this.#_renderContent(contentElement);
+    }
     bubble.appendChild(contentElement);
 
-    // Create actions for AI messages
     if (this.source === "ai") {
       this._actionsContainer = createTag("div", {
         class: "chat-bubble-actions",
@@ -136,11 +149,18 @@ export class ChatBubble {
     return bubble;
   }
 
+  #_createUserActions() {
+    const actions = createTag("div", { class: "chat-bubble-actions" });
+    const status = createTag("span", { class: "chat-bubble-copy-status", role: "status" });
+    actions.append(this.#_createCopyButton(status), status);
+    return actions;
+  }
+
   /**
-   * Creates the copy button element
-   * @returns {HTMLButtonElement} The copy button element
+   * @param {HTMLElement} [status] Live status region for a user message.
+   * @returns {HTMLButtonElement}
    */
-  #_createCopyButton() {
+  #_createCopyButton(status) {
     const COPY_BUTTON_LABEL = "Copy response";
     const COPY_BUTTON_LABEL_COPIED = "Copied to clipboard";
     const COPY_BUTTON_LABEL_FAILED = "Copy failed";
@@ -153,11 +173,46 @@ export class ChatBubble {
         createTag("button", {
           class: "chat-bubble-copy",
           type: "button",
-          "aria-label": COPY_BUTTON_LABEL,
+          "aria-label": status ? COPY_MESSAGE_LABEL : COPY_BUTTON_LABEL,
           "daa-ll": "DevsiteAI Assistant:Message:Button:Copy",
         })
       );
     button.innerHTML = COPY_ICON_SVG;
+
+    if (status) {
+      let attempt = 0;
+      let timeout = 0;
+      let lastAnnouncement = "";
+      button.addEventListener("click", async () => {
+        const currentAttempt = ++attempt;
+        window.clearTimeout(timeout);
+        status.removeAttribute("data-copy-failed");
+        status.textContent = "";
+        button.innerHTML = COPY_ICON_SVG;
+        let copied = false;
+        try {
+          // Use the sent text, not the rendered Markdown or chat history.
+          await navigator.clipboard.writeText(this.content);
+          copied = true;
+        } catch {
+          // Missing clipboard access and denied writes both leave Copy available to retry.
+        }
+        if (currentAttempt !== attempt) return;
+        const message = copied ? "Copied" : "Couldn’t copy";
+        // VoiceOver can skip repeated text from the same live region.
+        lastAnnouncement = message === lastAnnouncement ? `${message}\u00a0` : message;
+        status.toggleAttribute("data-copy-failed", !copied);
+        status.textContent = lastAnnouncement;
+        if (copied) {
+          button.innerHTML = CHECK_ICON_SVG;
+          timeout = window.setTimeout(() => {
+            button.innerHTML = COPY_ICON_SVG;
+            status.textContent = "";
+          }, COPY_FEEDBACK_REVERT_MS);
+        }
+      });
+      return button;
+    }
 
     button.addEventListener("click", () => {
       const id = this.element.dataset.messageId;
@@ -413,7 +468,10 @@ export class ChatBubble {
    */
   updateContent(content, { alert = false } = {}) {
     this.content = content;
-    const contentElement = this.element.querySelector(".chat-bubble-content");
+    const selector = this.source === "user"
+      ? ".chat-bubble-content > .chat-bubble-message-body > .chat-bubble-message"
+      : ".chat-bubble-content";
+    const contentElement = this.element.querySelector(selector);
     if (contentElement) {
       if (alert) {
         contentElement.setAttribute("role", "alert");

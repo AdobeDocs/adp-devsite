@@ -26,6 +26,10 @@ import {
   updateSuggestedQuestions,
 } from "./ai-assistant_suggested-questions.js";
 import { announce, setResponding } from "./ai-assistant_announcer.js";
+import {
+  refreshUserMessagePreviews,
+  unobserveUserMessagePreviews,
+} from "./ai-assistant_user-message-preview.js";
 
 let userScrolledUp = false;
 let lastScrollTop = 0;
@@ -373,6 +377,7 @@ export const openChatWindow = () => {
   ELEMENTS.CHAT_WINDOW?.parentElement?.addEventListener('keydown', trapFocusHandler);
 
   ELEMENTS.CHAT_TEXTAREA.focus();
+  refreshUserMessagePreviews(ELEMENTS.CHAT_WINDOW_CONTENT);
   restoreChatScrollAnchor();
 };
 
@@ -430,6 +435,7 @@ const focusChatButtonAfterClose = () => {
 export const clearConversation = () => {
   chatHistory.clear();
   hideSuggestedQuestions();
+  unobserveUserMessagePreviews(ELEMENTS.CHAT_WINDOW_CONTENT);
   ELEMENTS.CHAT_WINDOW_CONTENT?.querySelectorAll(':scope > .chat-bubble').forEach((bubble) => {
     bubble.remove();
   });
@@ -452,6 +458,7 @@ export const toggleChatWindowView = () => {
 
   captureChatScrollAnchor();
   setChatWindowExpanded(!chatWindow.classList.contains("expanded"));
+  refreshUserMessagePreviews(ELEMENTS.CHAT_WINDOW_CONTENT);
   restoreChatScrollAnchor();
   resizeAssistantCodeBlockLineNumbersAfterLayout();
 };
@@ -704,6 +711,27 @@ export const handleUserQuery = async (
 };
 
 /**
+ * Keep the start of an expanded message, or the collapsed button, in the chat
+ * viewport. Don't let streaming jump to the bottom while the reader is here.
+ * @param {HTMLElement} target
+ * @param {boolean} expanded
+ */
+const keepUserMessageInView = (target, expanded) => {
+  const container = ELEMENTS.CHAT_WINDOW_CONTENT;
+  if (!container) return;
+  const targetRect = target.getBoundingClientRect();
+  const viewport = container.getBoundingClientRect();
+  const end = expanded ? targetRect.top + Math.min(targetRect.height, 24) : targetRect.bottom;
+  if (targetRect.top < viewport.top || (expanded && end > viewport.bottom)) {
+    container.scrollTop += targetRect.top - viewport.top;
+  } else if (end > viewport.bottom) {
+    container.scrollTop += end - viewport.bottom;
+  }
+  lastScrollTop = container.scrollTop;
+  userScrolledUp = container.scrollHeight - container.clientHeight - lastScrollTop >= 10;
+};
+
+/**
  * @typedef {Object} SendMessageOptions
  * @property {boolean} [isContinuingConversation=false] - Set to `true` if the previous message was from the same source
  * @property {boolean} [shouldAppendToHistory=true] - Set to `false` when restoring history to avoid duplicating entries
@@ -731,6 +759,7 @@ const sendMessage = ({
     feedback,
     references,
     citations,
+    onUserMessageToggle: keepUserMessageInView,
   });
 
   if (shouldAppendToHistory) {
@@ -753,6 +782,7 @@ const sendMessage = ({
     } else {
       contentContainer.appendChild(bubble.element);
     }
+    if (source === "user") refreshUserMessagePreviews(bubble.element);
     scrollToBottom({ force: true });
   }
 

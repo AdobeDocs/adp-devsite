@@ -244,6 +244,10 @@ test.describe('Keyboard navigation during a first response', () => {
     await page.keyboard.press('PageUp');
     await expect(jump).toBeVisible();
     await expect(transcript).toHaveAttribute('data-page-up-complete', 'true');
+    // Controls inside the transcript, such as the user message's Copy button,
+    // come before Jump to latest in the focus order.
+    await page.keyboard.press('Tab');
+    await expect(transcript.getByRole('button', { name: 'Copy message' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(jump).toBeFocused();
     await page.keyboard.press('Enter');
@@ -642,6 +646,41 @@ test.describe('AI Assistant finalized inline citations', () => {
     expect((await page.evaluate(() => window.copiedTexts)).at(-1).trim()).toBe('export REPO_USERNAME=your_public_key');
     await answer.getByRole('button', { name: 'Copy response', exact: true }).click();
     expect((await page.evaluate(() => window.copiedTexts)).at(-1)).toBe(fencedAnswer);
+  });
+});
+
+test.describe('AI Assistant scrolling during a reply', () => {
+  test.use({ conversation: {
+    messages: [{
+      source: 'user',
+      content: Array.from({ length: 40 }, (_, index) => `Earlier prompt line ${index + 1}`).join('  \n'),
+    }],
+    suggestedQuestions: [],
+    sessionId: null,
+  } });
+
+  test('expanding an earlier user message pauses following the streamed reply', async ({ page, assistant }) => {
+    const older = page.locator('.chat-bubble-user').filter({ hasText: 'Earlier prompt line 1' });
+    const container = page.locator('.chat-window-content');
+    const showMore = older.getByRole('button', { name: 'Show more' });
+    await expect(showMore).toBeInViewport();
+    await showMore.click();
+    await expect(older.getByRole('button', { name: 'Show less' })).toBeVisible();
+    await expect.poll(() => older.locator('.chat-bubble-message').evaluate((element) => {
+      const { top } = element.getBoundingClientRect();
+      const viewport = element.closest('.chat-window-content').getBoundingClientRect();
+      return top >= viewport.top - 1 && top < viewport.bottom;
+    })).toBeTruthy();
+    const readingPosition = await container.evaluate((element) => element.scrollTop);
+
+    assistant.send(content(Array.from({ length: 30 }, (_, index) => `Agent paragraph ${index + 1}`).join('\n\n')));
+    await expect(assistant.answer).toContainText('Agent paragraph 30');
+    expect(await container.evaluate((element) => element.scrollTop)).toBe(readingPosition);
+
+    await container.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await assistant.finish(content('\n\nThe last paragraph.'), { type: 'answerComplete' });
+    await expect(assistant.answer.getByText('The last paragraph.')).toBeInViewport();
   });
 });
 
