@@ -1055,7 +1055,14 @@ window.copyMarkdownContent = async function (btn, event) {
  */
 
 function parseAttribute(block) {
-  const codeTags = block.querySelectorAll('code');
+  let codeTags = block.querySelectorAll('code');
+  if (block.dataset.blockName?.startsWith('canvas') && block.classList.contains('canvas-composed')) {
+    if (block.dataset.variant === 'canvas-composed') return;
+    const candidates = [...block.querySelectorAll(':scope > div > div > pre > code')];
+    // Canvas exports place the variant last, before any authored code slots.
+    const end = candidates.findIndex((code) => code.textContent.trim() === 'data-variant=canvas-composed');
+    codeTags = candidates.slice(0, end + 1);
+  }
   const ATTRIBUTE_PREFIX = 'data-';
   codeTags.forEach(codeTag => {
     const dataContent = codeTag?.textContent?.trim();

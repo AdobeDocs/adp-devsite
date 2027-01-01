@@ -1,0 +1,153 @@
+main div.canvascards-wrapper {
+  padding: 20px 0;
+}
+
+main div.canvascards-grid {
+  --canvascards-columns: 3;
+  display: grid;
+  grid-template-columns: repeat(var(--canvascards-columns), minmax(0, 1fr));
+  gap: 24px;
+  padding: 20px 0;
+}
+
+main div.canvascards-grid.canvascards-columns-2 {
+  --canvascards-columns: 2;
+}
+
+main div.canvascards-grid.canvascards-columns-4 {
+  --canvascards-columns: 4;
+}
+
+main div.canvascards-grid > div.canvascards-wrapper {
+  display: flex;
+  min-width: 0;
+  padding: 0;
+}
+
+main .canvas-layout > div.canvascards-wrapper {
+  padding: 0;
+}
+
+main div.canvascards {
+  width: 100%;
+}
+
+main div.canvascards > div.canvascards-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #e1e1e1;
+  border-radius: 8px;
+  background-color: white;
+  text-align: start;
+}
+
+main div.canvascards.canvas-composed > div.canvascards-card {
+  height: auto;
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+
+main div.canvascards > div.canvascards-card > div {
+  padding: 8px 24px 0;
+}
+
+main div.canvascards > div.canvascards-card > div:first-child {
+  padding-top: 24px;
+}
+
+main div.canvascards > div.canvascards-card > div:last-child {
+  padding-bottom: 24px;
+}
+
+main div.canvascards > div.canvascards-card > div.canvascards-image {
+  padding: 0;
+}
+
+main div.canvascards div.canvascards-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: 0;
+  object-fit: cover;
+}
+
+main div.canvascards .canvascards-title {
+  margin: 0 !important;
+}
+
+main div.canvascards div.canvascards-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+main div.canvascards div.canvascards-actions > div {
+  padding: 0;
+}
+
+main div.canvascards.canvascards-centered > div.canvascards-card {
+  text-align: center;
+}
+
+main div.canvascards.canvascards-centered div.canvascards-actions {
+  justify-content: center;
+}
+
+main div.canvascards.canvascards-horizontal > div.canvascards-card.canvascards-has-image {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 60%);
+  align-content: start;
+}
+
+main div.canvascards.canvascards-horizontal > div.canvascards-has-image > div {
+  grid-column: 2;
+}
+
+main div.canvascards.canvascards-horizontal > div.canvascards-has-image > div.canvascards-image {
+  grid-column: 1;
+}
+
+main div.canvascards.canvascards-horizontal > div.canvascards-has-image div.canvascards-image img {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+@media screen and (max-width: 1024px) {
+  main div.canvascards-grid.canvascards-columns-3,
+  main div.canvascards-grid.canvascards-columns-4 {
+    --canvascards-columns: 2;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  main div.canvascards-grid.canvascards-columns-2,
+  main div.canvascards-grid.canvascards-columns-3,
+  main div.canvascards-grid.canvascards-columns-4 {
+    --canvascards-columns: 1;
+  }
+
+  @container (max-width: 600px) {
+    main div.canvascards.canvascards-horizontal > div.canvascards-card.canvascards-has-image {
+      display: flex;
+    }
+
+    main div.canvascards.canvascards-horizontal > div.canvascards-has-image div.canvascards-image img {
+      height: auto;
+      aspect-ratio: 16 / 9;
+    }
+  }
+
+  main div.canvascards.canvascards-horizontal > div.canvascards-card.canvascards-has-image {
+    display: flex;
+  }
+
+  main div.canvascards.canvascards-horizontal > div.canvascards-has-image div.canvascards-image img {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+}

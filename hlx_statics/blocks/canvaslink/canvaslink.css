@@ -1,0 +1,11 @@
+main .canvaslink a {
+  color: var(--spectrum-global-color-blue-700, #2058bd);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+main .canvaslink a:hover {
+  text-decoration: underline;
+}
